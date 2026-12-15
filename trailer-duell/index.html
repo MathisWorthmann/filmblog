@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trailer-Duell</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<style>
+@font-face{font-family:'Playfair Display';font-weight:800;font-display:swap;src:url('../fonts/playfair-display-latin-800-normal.woff2') format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:400;font-display:swap;src:url('../fonts/source-sans-3-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:600;font-display:swap;src:url('../fonts/source-sans-3-latin-600-normal.woff2') format('woff2')}
+:root{--bg:#0c0a0e;--panel:#141218;--ink:#e8e4ec;--mut:#9a94a4;--gold:#e8b44d;--p1:#e2483d;--p2:#3d8fe2;--ok:#4fbf72}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at top,#241a22 0%,var(--bg) 60%);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:'Playfair Display',Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;min-height:44px;background:#2b221f;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.gold{background:var(--gold);color:#1a1208}
+button.ok{background:var(--ok);color:#06170c}
+button.bad{background:#5a2a26}
+input,select{background:#120e0d;border:1px solid #3a2f2b;border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.pl{background:var(--panel);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--c)}
+.pl .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .s{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:34px;color:var(--c)}
+.goal{color:var(--mut);font-size:14px;text-align:center}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #0008}
+#yt,#yt iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bar{position:absolute;left:0;right:0;background:#000;z-index:2}
+.bar.t{top:0;height:17%}.bar.b{bottom:0;height:15%}
+.cover{position:absolute;inset:0;z-index:3;background:#000;display:grid;place-items:center;text-align:center;padding:20px}
+.cover[hidden]{display:none}
+.cover .big{font-size:clamp(28px,6vw,64px);color:var(--gold)}
+.cover p{color:var(--mut);margin:8px 0 0}
+.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--gold);z-index:4;width:0}
+.buzz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.buzz button{min-height:110px;font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,4vw,34px);font-weight:800;background:var(--c);color:#fff;border-radius:18px;box-shadow:0 6px 0 #0006}
+.buzz button:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.buzz button:disabled{opacity:.35;cursor:default}
+.buzz small{display:block;font:600 13px 'Source Sans 3',sans-serif;opacity:.8}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.panel{background:var(--panel);border-radius:16px;padding:20px;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.reveal{text-align:center}
+.reveal .big{font-size:clamp(30px,5vw,48px);color:var(--gold)}
+.mut{color:var(--mut);font-size:14px}
+.hero{display:grid;gap:20px;place-items:center;text-align:center;padding:40px 0 10px}
+.hero .big{font-size:clamp(48px,10vw,96px);color:var(--gold);text-shadow:0 4px 30px #e8b44d55}
+a{color:var(--gold)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="start">
+  <div class="hero">
+    <div class="big">Trailer-Duell</div>
+    <p class="mut" id="poolinfo"></p>
+    <p class="mut" style="margin:0">Ein Trailer-Schnipsel läuft an, wer den Film zuerst erkennt, buzzert.</p>
+  </div>
+  <div class="panel">
+    <div class="grid">
+      <div><label for="n1">Spieler 1 (Taste A)</label><input id="n1" value="Mathis"></div>
+      <div><label for="n2">Spieler 2 (Taste L)</label><input id="n2" value="Spieler 2"></div>
+      <div><label for="len">Schnipsel-Länge</label>
+        <select id="len"><option value="2">2 Sekunden</option><option value="3">3 Sekunden</option><option value="5" selected>5 Sekunden</option><option value="8">8 Sekunden</option></select></div>
+      <div><label for="goalsel">Gewonnen bei</label>
+        <select id="goalsel"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+      <div><label for="pos">Stelle im Trailer</label>
+        <select id="pos"><option value="rand" selected>Zufällig</option><option value="start">Ab Anfang (leichter)</option></select></div>
+    </div>
+    <p class="mut" style="text-align:center;margin:16px 0 0">Mit „Spiel starten“ werden die Trailer von YouTube (youtube-nocookie.com) geladen. Dabei werden Daten wie deine IP-Adresse an Google übertragen. Mehr dazu in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p>
+    <div class="ctl"><button class="gold" id="go">Spiel starten</button><button id="resetseen">Gespielte Filme zurücksetzen</button></div>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header>
+    <h1>Trailer-Duell</h1>
+    <div class="ctl" style="margin:0"><button id="quit">Beenden</button></div>
+  </header>
+  <div class="score">
+    <div class="pl" style="--c:var(--p1)"><span class="n" id="sn1"></span><span class="s" id="s1">0</span></div>
+    <div class="goal" id="goaltxt"></div>
+    <div class="pl" style="--c:var(--p2)"><span class="n" id="sn2"></span><span class="s" id="s2">0</span></div>
+  </div>
+  <div class="screen">
+    <div id="yt"></div>
+    <div class="bar t"></div><div class="bar b"></div>
+    <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
+    <div class="prog" id="prog"></div>
+  </div>
+  <div class="buzz" id="buzz">
+    <button style="--c:var(--p1)" id="b1"><span id="bn1"></span><small>Buzzer · Taste A</small></button>
+    <button style="--c:var(--p2)" id="b2"><span id="bn2"></span><small>Buzzer · Taste L</small></button>
+  </div>
+  <div class="ctl" id="rctl">
+    <button class="gold" id="play">Abspielen</button>
+    <button id="again">Nochmal</button>
+    <button id="more">+3 Sekunden</button>
+    <button id="show">Auflösen</button>
+    <button id="skip">Anderer Film</button>
+  </div>
+  <div class="panel reveal" id="judge" hidden>
+    <div class="big" id="jtitle"></div>
+    <p class="mut">Hat es gestimmt?</p>
+    <div class="ctl"><button class="ok" id="right">Richtig</button><button class="bad" id="wrong">Falsch</button></div>
+  </div>
+  <div class="panel reveal" id="sol" hidden>
+    <p class="mut" id="solwho"></p>
+    <div class="big" id="soltitle"></div>
+    <p class="mut" id="solyear"></p>
+    <div class="ctl"><button class="gold" id="next">Nächster Trailer</button><button id="watch">Trailer weiterschauen</button></div>
+  </div>
+</section>
+
+<section id="win" hidden>
+  <div class="hero"><div class="big" id="wintxt"></div><p class="mut" id="winsub"></p>
+  <button class="gold" id="restart">Neue Runde</button></div>
+</section>
+
+<p class="mut" style="text-align:center;margin-top:24px">Filmpool: Schnittmenge unserer Letterboxd-Listen · Trailer: YouTube · <a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
+</div>
+
+<script src="films.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const FILMS=(window.FILMS||[]).filter(f=>f.v&&f.v.length);
+const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern (Datenschutz)
+let seen=new Set(store.get('tq_seen',[]));
+let cfg=store.get('tq_cfg',null);
+if(cfg){$('n1').value=cfg.n1;$('n2').value=cfg.n2;$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
+const info=()=>{$('poolinfo').textContent=`${FILMS.length} Filme mit Trailer im Pool, davon ${FILMS.filter(f=>!seen.has(f.id)).length} noch nicht gespielt.`};
+info();
+
+let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
+    events:{onReady:()=>{ready=true;if(vid){player.mute();player.cueVideoById(vid)}},onError:onErr,onStateChange:onState}});
+};
+let apiLoaded=false;
+function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
+
+function cover(big,sub){$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
+function uncover(){$('cover').hidden=true}
+function upd(){$('s1').textContent=score[0];$('s2').textContent=score[1]}
+
+function pickFilm(){
+  let pool=FILMS.filter(f=>!seen.has(f.id));
+  if(!pool.length){seen.clear();pool=FILMS.slice()}
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function newRound(){
+  clearTimeout(timer);stopProg();
+  cur=pickFilm();cur.tries=[...cur.v].sort(()=>Math.random()-.5);
+  locked.clear();clipStart=null;
+  $('judge').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
+  $('b1').disabled=$('b2').disabled=false;
+  phase='idle';cover('Bereit?','Drück auf Abspielen');
+  loadNext();
+}
+function loadNext(){
+  vid=cur.tries.shift();
+  if(!vid){seen.add(cur.id);store.set('tq_seen',[...seen]);newRound();return}
+  if(ready){player.mute();player.cueVideoById(vid)}
+}
+function onErr(){ // Video nicht einbettbar oder gelöscht: nächsten Trailer probieren
+  if(cur){cover('Moment…','Trailer nicht verfügbar, nehme einen anderen');loadNext();if(phase==='loading')setTimeout(()=>play(true),600)}
+}
+function play(fresh){
+  if(!ready||!cur){cover('Lädt…','YouTube-Player startet noch');return}
+  clearTimeout(timer);phase='loading';cover('Achtung…','');
+  player.mute();player.playVideo();
+  waitFor(()=>player.getDuration()>0,()=>{
+    const d=player.getDuration();
+    if(clipStart==null||fresh===true){
+      clipStart=$('pos').value==='start'?3:Math.max(5,d*(0.12+Math.random()*0.6));
+      if(clipStart+clipLen>d-8)clipStart=Math.max(0,d*0.3);
+    }
+    player.seekTo(clipStart,true);
+    waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
+  });
+}
+function run(ms){
+  player.unMute();player.setVolume(100);uncover();phase='playing';startProg(ms);
+  timer=setTimeout(()=>{player.pauseVideo();phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen')},ms);
+}
+function more(){ // 3 Sekunden direkt weiterspielen
+  if(!cur||phase==='playing')return;
+  phase='loading';player.mute();player.playVideo();
+  waitFor(()=>player.getPlayerState()===1,()=>run(3000));
+}
+let waitIv=null;
+function waitFor(cond,fn,tries=0){
+  clearInterval(waitIv);let n=0;
+  waitIv=setInterval(()=>{n++;let ok=false;try{ok=cond()}catch{}
+    if(ok){clearInterval(waitIv);fn()}else if(n>120){clearInterval(waitIv);onErr()}},100);
+}
+function onState(){}
+let progT=null;
+function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width='0';requestAnimationFrame(()=>{p.style.transition=`width ${ms}ms linear`;p.style.width='100%'})}
+function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0'}
+
+function buzz(i){
+  if(!cur||phase==='idle'||phase==='judge'||phase==='solved'||locked.has(i))return;
+  clearTimeout(timer);clearInterval(waitIv);try{player.pauseVideo()}catch{}stopProg();
+  phase='judge';winner=i;
+  const nm=i===0?$('n1').value:$('n2').value;
+  cover(nm,'sagt laut den Filmtitel');
+  $('jtitle').textContent=nm+' hat gebuzzert';
+  $('judge').hidden=false;$('rctl').hidden=true;
+}
+function judge(ok){
+  $('judge').hidden=true;
+  if(ok){score[winner]++;upd();solve(winner)}
+  else{
+    locked.add(winner);$('b'+(winner+1)).disabled=true;
+    if(locked.size===2){solve(null)}
+    else{phase='paused';$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${winner===0?$('n2').value:$('n1').value} raten`)}
+  }
+}
+function solve(who){
+  phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
+  seen.add(cur.id);store.set('tq_seen',[...seen]);
+  $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('sol').hidden=false;
+  $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${who===0?$('n1').value:$('n2').value}`;
+  $('soltitle').textContent=cur.t;$('solyear').textContent=cur.y||'';
+  cover(cur.t,cur.y?String(cur.y):'');
+  const g=+$('goalsel').value;
+  if(score[0]>=g||score[1]>=g){setTimeout(()=>finish(),1200)}
+}
+function finish(){
+  try{player.stopVideo()}catch{}
+  const w=score[0]>score[1]?$('n1').value:$('n2').value;
+  $('game').hidden=true;$('win').hidden=false;
+  $('wintxt').textContent=w+' gewinnt!';$('winsub').textContent=`${score[0]} : ${score[1]}`;
+}
+
+$('go').onclick=()=>{
+  cfg={n1:$('n1').value||'Spieler 1',n2:$('n2').value||'Spieler 2',len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
+  if(!FILMS.length){$('poolinfo').textContent='Keine Filme gefunden: films.js fehlt.';return}
+  loadApi();clipLen=+cfg.len;score=[0,0];upd();
+  $('sn1').textContent=$('bn1').textContent=cfg.n1;$('sn2').textContent=$('bn2').textContent=cfg.n2;
+  $('goaltxt').textContent=`Erster bis ${cfg.goal}`;
+  $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;newRound();
+};
+$('resetseen').onclick=()=>{seen.clear();store.set('tq_seen',[]);info()};
+$('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info()};
+$('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
+$('play').onclick=()=>{if(phase==='idle')play(true);else play(false)};
+$('again').onclick=()=>{if(clipStart!=null)play(false)};
+$('more').onclick=more;
+$('show').onclick=()=>solve(null);
+$('skip').onclick=newRound;
+$('next').onclick=newRound;
+$('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
+$('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
+$('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
+document.addEventListener('keydown',e=>{
+  if($('game').hidden||e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k==='a')buzz(0);else if(k==='l')buzz(1);
+  else if(k===' '){e.preventDefault();phase==='solved'?newRound():$('play').click()}
+});
+}
+</script>
+</body>
+</html>
