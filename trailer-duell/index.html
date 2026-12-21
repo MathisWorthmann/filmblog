@@ -17,7 +17,6 @@
       <label class="vh" for="n2">Spieler 2</label><input id="n2" placeholder="Spieler 2" autocomplete="off">
     </div>
     <h1 class="ptitle">Trailer<span>Duell</span></h1>
-    <p class="tagline">Ein paar Sekunden. Ein Film. Wer ihn zuerst erkennt, gewinnt.</p>
     <div class="opts">
       <div><label for="len">Schnipsel</label>
         <select id="len"><option value="2">2 Sek.</option><option value="3">3 Sek.</option><option value="5" selected>5 Sek.</option><option value="8">8 Sek.</option></select></div>
@@ -26,25 +25,22 @@
       <div><label for="pos">Stelle im Trailer</label>
         <select id="pos"><option value="rand" selected>Zufällig</option><option value="start">Ab Anfang</option></select></div>
     </div>
-    <div class="ctl center"><button class="gold" id="go">Vorstellung beginnt</button><button id="resetseen" class="quiet">Gespielte Filme zurücksetzen</button></div>
+    <div class="ctl center"><button class="gold" id="go">Vorstellung beginnt</button></div>
     <div class="billing">
-      <p>Ein Filmtagebuch-Spiel &nbsp; Namen oben antippen und ändern &nbsp; <span id="poolinfo"></span> &nbsp; Buzzer: Taste A und Taste L, Leertaste spielt ab</p>
-      <p class="small">Mit „Vorstellung beginnt“ werden die Trailer von YouTube (youtube-nocookie.com) geladen. Dabei werden Daten wie eure IP-Adresse an Google übertragen. Mehr in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p>
+      <p class="small">Beim Start werden Trailer von YouTube geladen (<a href="../datenschutz.html">Datenschutz</a>).</p>
     </div>
-    <p class="release">Ab sofort in eurem Wohnzimmer</p>
   </div>
 
   <div class="aushang">
     <h2>Handys als Buzzer</h2>
     <div id="phoneoff">
-      <p>Spielt ihr am Fernseher? Dann werden eure Handys zu Buzzern und Fernbedienungen. Für den Verbindungsaufbau wird kurz der PeerJS-Server genutzt, danach laufen die Signale direkt zwischen den Geräten (<a href="../datenschutz.html">Datenschutz</a>).</p>
-      <button id="phoneon">Handys verbinden</button>
+      <button id="phoneon">Verbinden</button> <a class="small" href="../datenschutz.html" style="margin-left:10px">Datenschutz</a>
     </div>
     <div class="phones" id="phonebox" hidden>
       <div id="qr"></div>
       <div>
-        <p>Mit beiden Handys den QR-Code scannen und den eigenen Namen antippen.</p>
-        <p class="small" id="qrurl"></p>
+        <p>QR-Code scannen, Namen antippen.</p>
+        <p class="small" id="qrurl" hidden></p>
         <p><span class="dot" id="d1"></span><span id="dn1"></span><br><span class="dot" id="d2"></span><span id="dn2"></span></p>
         <p class="small" id="peerstat"></p>
       </div>
@@ -95,7 +91,6 @@
     <h1 class="ptitle"><span id="wintxt"></span><span class="sm">gewinnt</span></h1>
     <p class="tagline" id="winsub"></p>
     <div class="ctl center"><button class="gold" id="restart">Neue Vorstellung</button></div>
-    <p class="release">Fortsetzung folgt</p>
   </div>
 </section>
 
@@ -111,7 +106,7 @@ let cfg=store.get('tq_cfg',null);
 if(cfg){$('n1').value=cfg.n1;$('n2').value=cfg.n2;$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
 const PN=i=>$('n'+(i+1)).value.trim()||'Spieler '+(i+1);
 const fmt=n=>n.toLocaleString('de-DE');
-const info=()=>{$('poolinfo').textContent=`${fmt(FILMS.length)} Trailer aus eurer gemeinsamen Filmgeschichte`};
+const info=()=>{};
 info();
 
 let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
@@ -220,13 +215,12 @@ function finish(){
 
 $('go').onclick=()=>{
   cfg={n1:$('n1').value||'Spieler 1',n2:$('n2').value||'Spieler 2',len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
-  if(!FILMS.length){$('poolinfo').textContent='Keine Filme gefunden: films.js fehlt.';return}
+  if(!FILMS.length)return;
   loadApi();clipLen=+cfg.len;score=[0,0];upd();
   $('sn1').textContent=$('bn1').textContent=cfg.n1;$('sn2').textContent=$('bn2').textContent=cfg.n2;
   $('goaltxt').textContent=`Erster bis ${cfg.goal}`;
   $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;newRound();
 };
-$('resetseen').onclick=()=>{seen.clear();store.set('tq_seen',[]);info()};
 $('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info();phase='idle';sync()};
 $('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
 $('play').onclick=()=>{if(phase==='idle')play(true);else play(false)};
