@@ -6,92 +6,58 @@
 <title>Trailer-Duell</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
-<style>
-@font-face{font-family:'Playfair Display';font-weight:800;font-display:swap;src:url('../fonts/playfair-display-latin-800-normal.woff2') format('woff2')}
-@font-face{font-family:'Source Sans 3';font-weight:400;font-display:swap;src:url('../fonts/source-sans-3-latin-400-normal.woff2') format('woff2')}
-@font-face{font-family:'Source Sans 3';font-weight:600;font-display:swap;src:url('../fonts/source-sans-3-latin-600-normal.woff2') format('woff2')}
-:root{--bg:#0c0a0e;--panel:#141218;--ink:#e8e4ec;--mut:#9a94a4;--gold:#e8b44d;--p1:#e2483d;--p2:#3d8fe2;--ok:#4fbf72}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:radial-gradient(ellipse at top,#241a22 0%,var(--bg) 60%);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:'Playfair Display',Georgia,serif;font-weight:800;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,6vw,52px)}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;min-height:44px;background:#2b221f;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-button.gold{background:var(--gold);color:#1a1208}
-button.ok{background:var(--ok);color:#06170c}
-button.bad{background:#5a2a26}
-input,select{background:#120e0d;border:1px solid #3a2f2b;border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
-label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
-.wrap{max-width:1100px;margin:0 auto;padding:16px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
-.pl{background:var(--panel);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--c)}
-.pl .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl .s{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:34px;color:var(--c)}
-.goal{color:var(--mut);font-size:14px;text-align:center}
-.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #0008}
-#yt,#yt iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bar{position:absolute;left:0;right:0;background:#000;z-index:2}
-.bar.t{top:0;height:17%}.bar.b{bottom:0;height:15%}
-.cover{position:absolute;inset:0;z-index:3;background:#000;display:grid;place-items:center;text-align:center;padding:20px}
-.cover[hidden]{display:none}
-.cover .big{font-size:clamp(28px,6vw,64px);color:var(--gold)}
-.cover p{color:var(--mut);margin:8px 0 0}
-.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--gold);z-index:4;width:0}
-.buzz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
-.buzz button{min-height:110px;font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,4vw,34px);font-weight:800;background:var(--c);color:#fff;border-radius:18px;box-shadow:0 6px 0 #0006}
-.buzz button:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
-.buzz button:disabled{opacity:.35;cursor:default}
-.buzz small{display:block;font:600 13px 'Source Sans 3',sans-serif;opacity:.8}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
-.panel{background:var(--panel);border-radius:16px;padding:20px;margin-top:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.reveal{text-align:center}
-.reveal .big{font-size:clamp(30px,5vw,48px);color:var(--gold)}
-.mut{color:var(--mut);font-size:14px}
-.hero{display:grid;gap:20px;place-items:center;text-align:center;padding:40px 0 10px}
-.hero .big{font-size:clamp(48px,10vw,96px);color:var(--gold);text-shadow:0 4px 30px #e8b44d55}
-a{color:var(--gold)}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link rel="stylesheet" href="td.css">
 </head>
 <body>
-<div class="wrap">
 
 <section id="start">
-  <div class="hero">
-    <div class="big">Trailer-Duell</div>
-    <p class="mut" id="poolinfo"></p>
-    <p class="mut" style="margin:0">Ein Trailer-Schnipsel läuft an, wer den Film zuerst erkennt, buzzert.</p>
-  </div>
-  <div class="panel">
-    <div class="grid">
-      <div><label for="n1">Spieler 1 (Taste A)</label><input id="n1" value="Mathis"></div>
-      <div><label for="n2">Spieler 2 (Taste L)</label><input id="n2" value="Spieler 2"></div>
-      <div><label for="len">Schnipsel-Länge</label>
-        <select id="len"><option value="2">2 Sekunden</option><option value="3">3 Sekunden</option><option value="5" selected>5 Sekunden</option><option value="8">8 Sekunden</option></select></div>
-      <div><label for="goalsel">Gewonnen bei</label>
-        <select id="goalsel"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
-      <div><label for="pos">Stelle im Trailer</label>
-        <select id="pos"><option value="rand" selected>Zufällig</option><option value="start">Ab Anfang (leichter)</option></select></div>
+  <div class="poster">
+    <div class="cast">
+      <label class="vh" for="n1">Spieler 1</label><input id="n1" value="Mathis" autocomplete="off">
+      <label class="vh" for="n2">Spieler 2</label><input id="n2" value="Spieler 2" autocomplete="off">
     </div>
-    <p class="mut" style="text-align:center;margin:16px 0 0">Mit „Spiel starten“ werden die Trailer von YouTube (youtube-nocookie.com) geladen. Dabei werden Daten wie deine IP-Adresse an Google übertragen. Mehr dazu in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p>
-    <div class="ctl"><button class="gold" id="go">Spiel starten</button><button id="resetseen">Gespielte Filme zurücksetzen</button></div>
+    <h1 class="ptitle">Trailer<span>Duell</span></h1>
+    <p class="tagline">Ein paar Sekunden. Ein Film. Wer ihn zuerst erkennt, gewinnt.</p>
+    <div class="opts">
+      <div><label for="len">Schnipsel</label>
+        <select id="len"><option value="2">2 Sek.</option><option value="3">3 Sek.</option><option value="5" selected>5 Sek.</option><option value="8">8 Sek.</option></select></div>
+      <div><label for="goalsel">Gewonnen bei</label>
+        <select id="goalsel"><option value="5">5 Punkten</option><option value="10" selected>10 Punkten</option><option value="15">15 Punkten</option><option value="20">20 Punkten</option></select></div>
+      <div><label for="pos">Stelle im Trailer</label>
+        <select id="pos"><option value="rand" selected>Zufällig</option><option value="start">Ab Anfang</option></select></div>
+    </div>
+    <div class="ctl center"><button class="gold" id="go">Vorstellung beginnt</button><button id="resetseen" class="quiet">Gespielte Filme zurücksetzen</button></div>
+    <div class="billing">
+      <p>Ein Filmtagebuch-Spiel &nbsp; nach einer Idee von Mathis &nbsp; <span id="poolinfo"></span> &nbsp; Buzzer: Taste A und Taste L, Leertaste spielt ab</p>
+      <p class="small">Mit „Vorstellung beginnt“ werden die Trailer von YouTube (youtube-nocookie.com) geladen. Dabei werden Daten wie eure IP-Adresse an Google übertragen. Mehr in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p>
+    </div>
+    <p class="release">Ab sofort in eurem Wohnzimmer</p>
   </div>
+
+  <div class="aushang">
+    <h2>Handys als Buzzer</h2>
+    <div id="phoneoff">
+      <p>Spielt ihr am Fernseher? Dann werden eure Handys zu Buzzern und Fernbedienungen. Für den Verbindungsaufbau wird kurz der PeerJS-Server genutzt, danach laufen die Signale direkt zwischen den Geräten (<a href="../datenschutz.html">Datenschutz</a>).</p>
+      <button id="phoneon">Handys verbinden</button>
+    </div>
+    <div class="phones" id="phonebox" hidden>
+      <div id="qr"></div>
+      <div>
+        <p>Mit beiden Handys den QR-Code scannen und den eigenen Namen antippen.</p>
+        <p class="small" id="qrurl"></p>
+        <p><span class="dot" id="d1"></span><span id="dn1"></span><br><span class="dot" id="d2"></span><span id="dn2"></span></p>
+        <p class="small" id="peerstat"></p>
+      </div>
+    </div>
+  </div>
+  <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
 </section>
 
 <section id="game" hidden>
-  <header>
-    <h1>Trailer-Duell</h1>
-    <div class="ctl" style="margin:0"><button id="quit">Beenden</button></div>
-  </header>
-  <div class="score">
-    <div class="pl" style="--c:var(--p1)"><span class="n" id="sn1"></span><span class="s" id="s1">0</span></div>
-    <div class="goal" id="goaltxt"></div>
-    <div class="pl" style="--c:var(--p2)"><span class="n" id="sn2"></span><span class="s" id="s2">0</span></div>
+  <div class="marquee">
+    <div class="pl" style="--c:var(--p1)"><span class="s" id="s1">0</span><span class="n"><span class="dot" id="g1"></span><span id="sn1"></span></span></div>
+    <div class="goal"><span id="goaltxt"></span><button id="quit" class="quiet">Beenden</button></div>
+    <div class="pl r" style="--c:var(--p2)"><span class="s" id="s2">0</span><span class="n"><span class="dot" id="g2"></span><span id="sn2"></span></span></div>
   </div>
   <div class="screen">
     <div id="yt"></div>
@@ -100,38 +66,41 @@ a{color:var(--gold)}
     <div class="prog" id="prog"></div>
   </div>
   <div class="buzz" id="buzz">
-    <button style="--c:var(--p1)" id="b1"><span id="bn1"></span><small>Buzzer · Taste A</small></button>
-    <button style="--c:var(--p2)" id="b2"><span id="bn2"></span><small>Buzzer · Taste L</small></button>
+    <button style="--c:var(--p1)" id="b1"><span id="bn1"></span><small>Taste A</small></button>
+    <button style="--c:var(--p2)" id="b2"><span id="bn2"></span><small>Taste L</small></button>
   </div>
-  <div class="ctl" id="rctl">
+  <div class="ctl center" id="rctl">
     <button class="gold" id="play">Abspielen</button>
     <button id="again">Nochmal</button>
     <button id="more">+3 Sekunden</button>
     <button id="show">Auflösen</button>
     <button id="skip">Anderer Film</button>
   </div>
-  <div class="panel reveal" id="judge" hidden>
+  <div class="reveal" id="judge" hidden>
     <div class="big" id="jtitle"></div>
-    <p class="mut">Hat es gestimmt?</p>
-    <div class="ctl"><button class="ok" id="right">Richtig</button><button class="bad" id="wrong">Falsch</button></div>
+    <p>Hat es gestimmt?</p>
+    <div class="ctl center"><button class="ok" id="right">Richtig</button><button class="bad" id="wrong">Falsch</button></div>
   </div>
-  <div class="panel reveal" id="sol" hidden>
-    <p class="mut" id="solwho"></p>
+  <div class="reveal" id="sol" hidden>
+    <p id="solwho"></p>
     <div class="big" id="soltitle"></div>
-    <p class="mut" id="solyear"></p>
-    <div class="ctl"><button class="gold" id="next">Nächster Trailer</button><button id="watch">Trailer weiterschauen</button></div>
+    <p id="solyear"></p>
+    <div class="ctl center"><button class="gold" id="next">Nächster Trailer</button><button id="watch">Trailer weiterschauen</button></div>
   </div>
 </section>
 
 <section id="win" hidden>
-  <div class="hero"><div class="big" id="wintxt"></div><p class="mut" id="winsub"></p>
-  <button class="gold" id="restart">Neue Runde</button></div>
+  <div class="poster">
+    <p class="cast-static">Das Trailer-Duell präsentiert</p>
+    <h1 class="ptitle"><span id="wintxt"></span><span class="sm">gewinnt</span></h1>
+    <p class="tagline" id="winsub"></p>
+    <div class="ctl center"><button class="gold" id="restart">Neue Vorstellung</button></div>
+    <p class="release">Fortsetzung folgt</p>
+  </div>
 </section>
 
-<p class="mut" style="text-align:center;margin-top:24px">Filmpool: Schnittmenge unserer Letterboxd-Listen · Trailer: YouTube · <a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
-</div>
-
 <script src="films.js"></script>
+<script src="lib/qrcode-generator-2.0.4.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -140,7 +109,8 @@ const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern
 let seen=new Set(store.get('tq_seen',[]));
 let cfg=store.get('tq_cfg',null);
 if(cfg){$('n1').value=cfg.n1;$('n2').value=cfg.n2;$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
-const info=()=>{$('poolinfo').textContent=`${FILMS.length} Filme mit Trailer im Pool, davon ${FILMS.filter(f=>!seen.has(f.id)).length} noch nicht gespielt.`};
+const fmt=n=>n.toLocaleString('de-DE');
+const info=()=>{$('poolinfo').textContent=`${fmt(FILMS.length)} Trailer aus eurer gemeinsamen Filmgeschichte`};
 info();
 
 let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
@@ -194,7 +164,7 @@ function play(fresh){
 }
 function run(ms){
   player.unMute();player.setVolume(100);uncover();phase='playing';startProg(ms);
-  timer=setTimeout(()=>{player.pauseVideo();phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen')},ms);
+  timer=setTimeout(()=>{player.pauseVideo();phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
   if(!cur||phase==='playing')return;
@@ -244,7 +214,7 @@ function finish(){
   try{player.stopVideo()}catch{}
   const w=score[0]>score[1]?$('n1').value:$('n2').value;
   $('game').hidden=true;$('win').hidden=false;
-  $('wintxt').textContent=w+' gewinnt!';$('winsub').textContent=`${score[0]} : ${score[1]}`;
+  $('wintxt').textContent=w;$('winsub').textContent=`Endstand ${score[0]} : ${score[1]}`;
 }
 
 $('go').onclick=()=>{
@@ -256,7 +226,7 @@ $('go').onclick=()=>{
   $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;newRound();
 };
 $('resetseen').onclick=()=>{seen.clear();store.set('tq_seen',[]);info()};
-$('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info()};
+$('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info();phase='idle';sync()};
 $('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
 $('play').onclick=()=>{if(phase==='idle')play(true);else play(false)};
 $('again').onclick=()=>{if(clipStart!=null)play(false)};
@@ -267,6 +237,50 @@ $('next').onclick=newRound;
 $('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
 $('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
+
+// ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
+let peer=null,conns=[null,null];
+const names=()=>[$('n1').value||'Spieler 1',$('n2').value||'Spieler 2'];
+function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
+  const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
+function state(){return{t:'state',names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,
+  title:phase==='solved'&&cur?cur.t:'',year:phase==='solved'&&cur?cur.y:'',over:!$('win').hidden}}
+function sync(){if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
+function onMsg(c,m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'&&(m.p===0||m.p===1)){if(conns[m.p]&&conns[m.p]!==c)try{conns[m.p].close()}catch{}conns[m.p]=c;c.p=m.p;dots();sync();return}
+  const i=c.p;if(i!==0&&i!==1)return;
+  if(m.t==='buzz')buzz(i);
+  else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))judge(!!m.ok)}
+  else if(m.t==='cmd'){
+    if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
+    if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();
+    else if(m.c==='more'&&phase==='paused')more();
+    else if(m.c==='show'&&phase!=='solved'&&phase!=='judge')solve(null);
+    else if(m.c==='next')newRound();
+  }
+}
+function startPeer(){
+  if(peer||!window.Peer)return;
+  const id='trailerduell-'+Math.random().toString(36).slice(2,10);
+  peer=new Peer(id);$('peerstat').textContent='Verbinde mit dem Vermittlungsserver…';
+  peer.on('open',()=>{
+    const url=new URL('buzzer.html?r='+encodeURIComponent(id),location.href).href;
+    const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+    $('qrurl').textContent=url;$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
+  });
+  peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{for(const i of [0,1])if(conns[i]===c)conns[i]=null;dots()});c.on('open',()=>c.send(state()))});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
+  peer.on('error',e=>{$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
+  $('phoneoff').hidden=true;$('phonebox').hidden=false;dots();
+}
+$('phoneon').onclick=()=>{
+  if(window.Peer){startPeer();return}
+  const sc=document.createElement('script');sc.src='lib/peerjs-1.5.5.min.js';sc.onload=startPeer;document.body.appendChild(sc);
+};
+$('n1').addEventListener('input',()=>{dots();sync()});$('n2').addEventListener('input',()=>{dots();sync()});
+{const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
+newRound=w(newRound);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
 document.addEventListener('keydown',e=>{
   if($('game').hidden||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
