@@ -60,7 +60,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 <script>
 {
 const $=id=>document.getElementById(id);
-const room=new URLSearchParams(location.search).get('r')||'';
+const room=(location.hash.slice(1)||new URLSearchParams(location.search).get('r')||'');
 let peer=null,conn=null,me=null,st=null,lock=null;
 const show=v=>{for(const x of ['gate','pickv','pad'])$(x).hidden=x!==v};
 if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg').textContent='Kein Spiel gefunden. Bitte den QR-Code am Fernseher scannen.'}
