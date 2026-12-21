@@ -13,8 +13,8 @@
 <section id="start">
   <div class="poster">
     <div class="cast">
-      <label class="vh" for="n1">Spieler 1</label><input id="n1" value="Mathis" autocomplete="off">
-      <label class="vh" for="n2">Spieler 2</label><input id="n2" value="Spieler 2" autocomplete="off">
+      <label class="vh" for="n1">Spieler 1</label><input id="n1" placeholder="Spieler 1" autocomplete="off">
+      <label class="vh" for="n2">Spieler 2</label><input id="n2" placeholder="Spieler 2" autocomplete="off">
     </div>
     <h1 class="ptitle">Trailer<span>Duell</span></h1>
     <p class="tagline">Ein paar Sekunden. Ein Film. Wer ihn zuerst erkennt, gewinnt.</p>
@@ -28,7 +28,7 @@
     </div>
     <div class="ctl center"><button class="gold" id="go">Vorstellung beginnt</button><button id="resetseen" class="quiet">Gespielte Filme zurücksetzen</button></div>
     <div class="billing">
-      <p>Ein Filmtagebuch-Spiel &nbsp; nach einer Idee von Mathis &nbsp; <span id="poolinfo"></span> &nbsp; Buzzer: Taste A und Taste L, Leertaste spielt ab</p>
+      <p>Ein Filmtagebuch-Spiel &nbsp; Namen oben antippen und ändern &nbsp; <span id="poolinfo"></span> &nbsp; Buzzer: Taste A und Taste L, Leertaste spielt ab</p>
       <p class="small">Mit „Vorstellung beginnt“ werden die Trailer von YouTube (youtube-nocookie.com) geladen. Dabei werden Daten wie eure IP-Adresse an Google übertragen. Mehr in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p>
     </div>
     <p class="release">Ab sofort in eurem Wohnzimmer</p>
@@ -109,6 +109,7 @@ const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern
 let seen=new Set(store.get('tq_seen',[]));
 let cfg=store.get('tq_cfg',null);
 if(cfg){$('n1').value=cfg.n1;$('n2').value=cfg.n2;$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
+const PN=i=>$('n'+(i+1)).value.trim()||'Spieler '+(i+1);
 const fmt=n=>n.toLocaleString('de-DE');
 const info=()=>{$('poolinfo').textContent=`${fmt(FILMS.length)} Trailer aus eurer gemeinsamen Filmgeschichte`};
 info();
@@ -186,7 +187,7 @@ function buzz(i){
   if(!cur||phase==='idle'||phase==='judge'||phase==='solved'||locked.has(i))return;
   clearTimeout(timer);clearInterval(waitIv);try{player.pauseVideo()}catch{}stopProg();
   phase='judge';winner=i;
-  const nm=i===0?$('n1').value:$('n2').value;
+  const nm=PN(i);
   cover(nm,'sagt laut den Filmtitel');
   $('jtitle').textContent=nm+' hat gebuzzert';
   $('judge').hidden=false;$('rctl').hidden=true;
@@ -197,14 +198,14 @@ function judge(ok){
   else{
     locked.add(winner);$('b'+(winner+1)).disabled=true;
     if(locked.size===2){solve(null)}
-    else{phase='paused';$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${winner===0?$('n2').value:$('n1').value} raten`)}
+    else{phase='paused';$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${PN(1-winner)} raten`)}
   }
 }
 function solve(who){
   phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
   seen.add(cur.id);store.set('tq_seen',[...seen]);
   $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('sol').hidden=false;
-  $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${who===0?$('n1').value:$('n2').value}`;
+  $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${PN(who)}`;
   $('soltitle').textContent=cur.t;$('solyear').textContent=cur.y||'';
   cover(cur.t,cur.y?String(cur.y):'');
   const g=+$('goalsel').value;
@@ -212,7 +213,7 @@ function solve(who){
 }
 function finish(){
   try{player.stopVideo()}catch{}
-  const w=score[0]>score[1]?$('n1').value:$('n2').value;
+  const w=PN(score[0]>score[1]?0:1);
   $('game').hidden=true;$('win').hidden=false;
   $('wintxt').textContent=w;$('winsub').textContent=`Endstand ${score[0]} : ${score[1]}`;
 }
@@ -240,7 +241,7 @@ $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
 
 // ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
 let peer=null,conns=[null,null];
-const names=()=>[$('n1').value||'Spieler 1',$('n2').value||'Spieler 2'];
+const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
 function state(){return{t:'state',names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,
