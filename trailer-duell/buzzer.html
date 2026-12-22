@@ -106,7 +106,7 @@ function render(){
     if(st.winner===me){s='Sag den Titel!';sub='Laut und deutlich'}
     else{s=n[st.winner]+' hat gebuzzert';$('judgerow').hidden=false;
       if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek');$('status').textContent='';s=n[st.winner]+' hat gebuzzert · Falsch beendet die Runde'}
-      else{sub='Stimmt der Titel?';$('peekrow').hidden=false}}
+      else{sub='Stimmt der Titel?';$('peekrow').hidden=false;$('jc').hidden=st.locked.includes(me)}}
   }
   else if(st.phase==='counter'){s=st.title;sub=(st.year?st.year+' · ':'')+'Wer hatte recht?';
     const d=(label,w,cls)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>send({t:'decide',w});return b};

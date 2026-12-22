@@ -185,7 +185,7 @@ function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0
 function buzz(i){
   if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i))return;
   clearTimeout(timer);clearInterval(waitIv);try{player.pauseVideo()}catch{}stopProg();
-  phase='judge';winner=i;
+  phase='judge';winner=i;$('ctr').hidden=locked.has(1-i);
   const nm=PN(i);
   cover(nm,'sagt laut den Filmtitel');
   $('jtitle').textContent=nm+' hat gebuzzert';
@@ -201,7 +201,7 @@ function judge(ok){
   }
 }
 function counter(){ // Gegenvorschlag: beide haben getippt, jetzt auflösen und entscheiden
-  if(phase!=='judge'||peeked)return;
+  if(phase!=='judge'||peeked||locked.has(1-winner))return;
   phase='counter';$('judge').hidden=true;$('rctl').hidden=true;
   $('cw0').textContent=PN(0);$('cw1').textContent=PN(1);$('cpanel').hidden=false;
   cover(cur.t,(cur.y?cur.y+' · ':'')+'Wer hatte recht?');
