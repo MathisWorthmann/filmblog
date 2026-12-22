@@ -100,6 +100,7 @@ function render(){
   const row=$('ctlrow');row.replaceChildren();$('judgerow').hidden=true;$('peekrow').hidden=true;$('sub').classList.remove('peek');
   let s='',sub='',live=false;
   if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
+  else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
   else if(st.phase==='idle'){s='Bereit?';row.append(btn('Abspielen','play','gold'),btn('Anderer Film','next'))}
   else if(st.phase==='judge'){

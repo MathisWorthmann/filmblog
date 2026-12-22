@@ -102,3 +102,7 @@ button:disabled{opacity:.3;cursor:default}
 .aushang{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .aushang h2{margin:0}
 .aushang #phonebox{flex-basis:100%}
+/* Ton-Freigabe auf Tablets */
+.unlockmsg{text-align:center;font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:clamp(24px,3vw,34px);color:var(--gold);margin:0 0 10px}
+.screen.unlock .bar{display:none}
+.screen.unlock #yt,.screen.unlock #yt iframe{pointer-events:auto}
