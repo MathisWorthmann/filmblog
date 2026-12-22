@@ -130,7 +130,7 @@ function pickFilm(){
 function newRound(){
   clearTimeout(timer);stopProg();
   cur=pickFilm();cur.tries=[...cur.v].sort(()=>Math.random()-.5);
-  locked.clear();clipStart=null;
+  locked.clear();clipStart=null;peeked=false;
   $('judge').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
   $('b1').disabled=$('b2').disabled=false;
   phase='idle';cover('Bereit?','Drück auf Abspielen');
@@ -234,7 +234,7 @@ $('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
 
 // ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
-let peer=null,conns=[null,null];
+let peer=null,conns=[null,null],peeked=false;
 const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
@@ -246,8 +246,8 @@ function onMsg(c,m){
   if(m.t==='hello'&&(m.p===0||m.p===1)){if(conns[m.p]&&conns[m.p]!==c)try{conns[m.p].close()}catch{}conns[m.p]=c;c.p=m.p;dots();sync();return}
   const i=c.p;if(i!==0&&i!==1)return;
   if(m.t==='buzz')buzz(i);
-  else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))judge(!!m.ok)}
-  else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
+  else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open)){if(!m.ok&&peeked)locked.add(other);judge(!!m.ok)}}
+  else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))peeked=true;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
   else if(m.t==='cmd'){
     if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
     if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();

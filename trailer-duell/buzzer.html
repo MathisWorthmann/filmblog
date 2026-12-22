@@ -105,7 +105,7 @@ function render(){
   else if(st.phase==='judge'){
     if(st.winner===me){s='Sag den Titel!';sub='Laut und deutlich'}
     else{s=n[st.winner]+' hat gebuzzert';$('judgerow').hidden=false;
-      if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek')}
+      if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek');$('status').textContent='';s=n[st.winner]+' hat gebuzzert · Falsch beendet die Runde'}
       else{sub='Stimmt der Titel?';$('peekrow').hidden=false}}
   }
   else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Trailer','next','gold'))}
