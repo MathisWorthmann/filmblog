@@ -50,6 +50,7 @@ Pure static site: one `.html` file per page, one `style.css` for all styling.
 - `kontakt.html` — contact page (mailto link; no form, no backend)
 - `impressum.html`, `datenschutz.html` — German legal pages
 - `404.html` — custom error page
+- `trailer-duell/` — Filmquiz (eigenes CSS `td.css`, JS, `films.js` als Filmpool, `buzzer.html` für Handys via PeerJS). Ausnahme von „no JavaScript“; lädt YouTube und PeerJS erst nach Klick (siehe Datenschutz Abschnitte 4 und 5). `noindex`, nicht in der Sitemap.
 
 **Assets:**
 - `fonts/` — 8 self-hosted `.woff2` files (Playfair Display + Source Sans 3); no external font CDN
@@ -129,7 +130,7 @@ All review pages include Schema.org JSON-LD `Review` data, a `<link rel="canonic
 ## Footer & Nav Consistency
 
 Nav and footer are duplicated across every page (no includes/build step). A change to either must be replicated to ALL pages.
-- **Nav links:** Reviews · Kontakt · ← Portfolio
+- **Nav links:** Reviews · Trailer-Duell · Kontakt · ← Portfolio
 - **Footer links:** Impressum · Datenschutz · Portfolio →
 
 ## Outstanding TODOs

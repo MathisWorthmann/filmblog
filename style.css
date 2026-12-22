@@ -389,11 +389,16 @@ footer a:hover { color: var(--accent); }
   to   { clip-path: inset(calc(100% + 14px) 0 0 0); }
 }
 
+/* Nav-Link zum Trailer-Duell: auf schmalen Bildschirmen kurz „Spiel“ */
+nav .nav-links .nav-short { display: none; }
+
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
   nav { padding: 1rem 1.5rem; }
   nav .nav-links { gap: 1rem; }
   nav .nav-links a { font-size: 0.75rem; }
+  nav .nav-links .nav-long { display: none; }
+  nav .nav-links .nav-short { display: inline; }
   .hero { padding: 8rem 1.5rem 3rem; }
   .reviews { padding: 3rem 1.5rem 6rem; }
   .review-card { grid-template-columns: 120px 1fr; gap: 1.2rem; padding: 1.2rem; }
@@ -404,6 +409,11 @@ footer a:hover { color: var(--accent); }
 }
 
 @media (max-width: 480px) {
+  nav { padding-left: 1rem; padding-right: 1rem; }
+  nav .nav-links { gap: 0.55rem; margin-left: 0.6rem; }
+  nav .nav-links a { letter-spacing: 0.04em; }
+  nav .logo { font-size: 1rem; }
+  nav .nav-links .portfolio-link { padding: 0.3rem 0.5rem; }
   .review-card { grid-template-columns: 1fr; }
   .review-poster { width: 100%; height: 200px; }
 }
