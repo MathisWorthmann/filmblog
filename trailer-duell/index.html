@@ -75,7 +75,11 @@
   <div class="reveal" id="judge" hidden>
     <div class="big" id="jtitle"></div>
     <p>Hat es gestimmt?</p>
-    <div class="ctl center"><button class="ok" id="right">Richtig</button><button class="bad" id="wrong">Falsch</button></div>
+    <div class="ctl center"><button class="ok" id="right">Richtig</button><button class="bad" id="wrong">Falsch</button><button id="ctr">Gegenvorschlag</button></div>
+  </div>
+  <div class="reveal" id="cpanel" hidden>
+    <p>Wer hatte recht?</p>
+    <div class="ctl center"><button class="ok" id="cw0"></button><button class="ok" id="cw1"></button><button class="bad" id="cwn">Keiner</button></div>
   </div>
   <div class="reveal" id="sol" hidden>
     <p id="solwho"></p>
@@ -131,7 +135,7 @@ function newRound(){
   clearTimeout(timer);stopProg();
   cur=pickFilm();cur.tries=[...cur.v].sort(()=>Math.random()-.5);
   locked.clear();clipStart=null;peeked=false;
-  $('judge').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
+  $('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
   $('b1').disabled=$('b2').disabled=false;
   phase='idle';cover('Bereit?','Drück auf Abspielen');
   loadNext();
@@ -179,9 +183,9 @@ function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width
 function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0'}
 
 function buzz(i){
-  if(!cur||phase==='idle'||phase==='judge'||phase==='solved'||locked.has(i))return;
+  if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i))return;
   clearTimeout(timer);clearInterval(waitIv);try{player.pauseVideo()}catch{}stopProg();
-  phase='judge';winner=i;
+  phase='judge';winner=i;$('ctr').hidden=locked.has(1-i);
   const nm=PN(i);
   cover(nm,'sagt laut den Filmtitel');
   $('jtitle').textContent=nm+' hat gebuzzert';
@@ -196,10 +200,22 @@ function judge(ok){
     else{phase='paused';$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${PN(1-winner)} raten`)}
   }
 }
+function counter(){ // Gegenvorschlag: beide haben getippt, jetzt auflösen und entscheiden
+  if(phase!=='judge'||peeked||locked.has(1-winner))return;
+  phase='counter';$('judge').hidden=true;$('rctl').hidden=true;
+  $('cw0').textContent=PN(0);$('cw1').textContent=PN(1);$('cpanel').hidden=false;
+  cover(cur.t,(cur.y?cur.y+' · ':'')+'Wer hatte recht?');
+}
+function decide(w){
+  if(phase!=='counter')return;
+  $('cpanel').hidden=true;
+  if(w===0||w===1){score[w]++;upd()}
+  solve(w===0||w===1?w:null);
+}
 function solve(who){
   phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
   seen.add(cur.id);store.set('tq_seen',[...seen]);
-  $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('sol').hidden=false;
+  $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=false;
   $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${PN(who)}`;
   $('soltitle').textContent=cur.t;$('solyear').textContent=cur.y||'';
   cover(cur.t,cur.y?String(cur.y):'');
@@ -223,7 +239,7 @@ $('go').onclick=()=>{
 };
 $('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info();phase='idle';sync()};
 $('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
-$('play').onclick=()=>{if(phase==='idle')play(true);else play(false)};
+$('play').onclick=()=>{if(phase==='judge'||phase==='counter'||phase==='solved')return;if(phase==='idle')play(true);else play(false)};
 $('again').onclick=()=>{if(clipStart!=null)play(false)};
 $('more').onclick=more;
 $('show').onclick=()=>solve(null);
@@ -231,6 +247,7 @@ $('skip').onclick=newRound;
 $('next').onclick=newRound;
 $('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
 $('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
+$('ctr').onclick=counter;$('cw0').onclick=()=>decide(0);$('cw1').onclick=()=>decide(1);$('cwn').onclick=()=>decide(null);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
 
 // ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
@@ -239,7 +256,7 @@ const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
 function state(){return{t:'state',names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,
-  title:phase==='solved'&&cur?cur.t:'',year:phase==='solved'&&cur?cur.y:'',over:!$('win').hidden}}
+  title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
 function sync(){if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
   if(!m||typeof m!=='object')return;
@@ -247,12 +264,14 @@ function onMsg(c,m){
   const i=c.p;if(i!==0&&i!==1)return;
   if(m.t==='buzz')buzz(i);
   else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open)){if(!m.ok&&peeked)locked.add(other);judge(!!m.ok)}}
+  else if(m.t==='counter'&&phase==='judge'&&i===1-winner)counter();
+  else if(m.t==='decide'&&phase==='counter')decide(m.w);
   else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))peeked=true;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
   else if(m.t==='cmd'){
     if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
     if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();
     else if(m.c==='more'&&phase==='paused')more();
-    else if(m.c==='show'&&phase!=='solved'&&phase!=='judge')solve(null);
+    else if(m.c==='show'&&phase!=='solved'&&phase!=='judge'&&phase!=='counter')solve(null);
     else if(m.c==='next')newRound();
   }
 }
@@ -276,7 +295,7 @@ $('phoneon').onclick=()=>{
 };
 $('n1').addEventListener('input',()=>{dots();sync()});$('n2').addEventListener('input',()=>{dots();sync()});
 {const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
-newRound=w(newRound);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
+newRound=w(newRound);counter=w(counter);decide=w(decide);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
 document.addEventListener('keydown',e=>{
   if($('game').hidden||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
