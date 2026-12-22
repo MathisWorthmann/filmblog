@@ -52,7 +52,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
   <div id="status"></div>
   <div id="sub"></div>
   <button id="big">Buzz</button>
-  <div class="row" id="peekrow" hidden><button id="jp">Titel zeigen</button></div>
+  <div class="row" id="peekrow" hidden><button id="jp">Titel zeigen</button><button id="jc">Gegenvorschlag</button></div>
   <div class="row" id="judgerow" hidden><button class="ok" id="jy">Richtig</button><button class="bad" id="jn">Falsch</button></div>
   <div class="row" id="ctlrow"></div>
 </div>
@@ -89,7 +89,7 @@ const cmd=c=>send({t:'cmd',c});
 function btn(label,c,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>cmd(c);return b}
 
 $('big').addEventListener('pointerdown',e=>{e.preventDefault();if($('big').disabled)return;send({t:'buzz'});try{navigator.vibrate&&navigator.vibrate(60)}catch{}$('big').classList.add('hot');setTimeout(()=>$('big').classList.remove('hot'),150)});
-$('jp').onclick=()=>send({t:'peek'});$('jy').onclick=()=>send({t:'judge',ok:true});$('jn').onclick=()=>send({t:'judge',ok:false});
+$('jp').onclick=()=>send({t:'peek'});$('jc').onclick=()=>send({t:'counter'});$('jy').onclick=()=>send({t:'judge',ok:true});$('jn').onclick=()=>send({t:'judge',ok:false});
 
 function render(){
   if(!st||me==null)return;
@@ -108,6 +108,9 @@ function render(){
       if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek');$('status').textContent='';s=n[st.winner]+' hat gebuzzert · Falsch beendet die Runde'}
       else{sub='Stimmt der Titel?';$('peekrow').hidden=false}}
   }
+  else if(st.phase==='counter'){s=st.title;sub=(st.year?st.year+' · ':'')+'Wer hatte recht?';
+    const d=(label,w,cls)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>send({t:'decide',w});return b};
+    row.append(d(n[0],0,'ok'),d(n[1],1,'ok'),d('Keiner',null,'bad'))}
   else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Trailer','next','gold'))}
   else{
     const locked=st.locked.includes(me);
