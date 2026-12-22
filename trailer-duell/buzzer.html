@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Trailer-Duell · Buzzer</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<link rel="stylesheet" href="td.css">
+<style>
+html,body{height:100%}
+body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,var(--paper-dk) 100%);color:var(--cream);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.view{min-height:100%;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
+.center{justify-content:center;text-align:center}
+.mini{font-family:var(--cond);text-transform:uppercase;font-size:84px;line-height:.85;margin:0}
+.view p{font-family:var(--serif);font-style:italic;color:var(--cream-dim);font-size:19px;margin:14px auto;max-width:28ch}
+.view p.small{font-family:var(--sans);font-style:normal;font-size:13px;max-width:40ch}
+.pick{display:grid;gap:12px;margin-top:18px}
+.pick button{min-height:84px;font-size:38px;border:0;color:#fff}
+.head{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:22px}
+.head b{font-weight:400;font-size:38px;color:var(--gold);margin-left:6px}
+#status{font-family:var(--cond);text-transform:uppercase;text-align:center;font-size:44px;line-height:.95;margin:18px 0 6px;min-height:2em;display:flex;align-items:center;justify-content:center}
+#sub{text-align:center;font-family:var(--serif);font-style:italic;color:var(--cream-dim);min-height:1.5em;margin:0 0 12px}
+#big{flex:1;min-height:200px;border:0;background:var(--c);color:#fff;font-size:72px;box-shadow:inset 0 0 0 6px #0003;touch-action:manipulation;user-select:none}
+#big:disabled{opacity:1;filter:grayscale(.8) brightness(.55)}
+#big.hot{filter:brightness(1.25)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:10px}
+.row button{font-size:21px;padding:8px 6px 6px;color:var(--cream)}
+.row button.gold{color:var(--paper-dk)}
+</style>
+</head>
+<body>
+
+<div class="view center" id="gate">
+  <h1 class="mini">Trailer<br>Duell</h1>
+  <button class="gold" id="connect" style="align-self:center;margin-top:24px">Verbinden</button>
+  <p class="small">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
+  <p class="small" id="gatemsg"></p>
+</div>
+
+<div class="view center" id="pickv" hidden>
+  <h1 class="mini" style="font-size:60px">Wer bist du?</h1>
+  <div class="pick">
+    <button id="p0" style="background:var(--p1)"></button>
+    <button id="p1" style="background:var(--p2)"></button>
+  </div>
+</div>
+
+<div class="view" id="pad" hidden>
+  <div class="head"><span><span id="hn0"></span><b id="hs0">0</b></span><span><b id="hs1" style="margin:0 6px 0 0">0</b><span id="hn1"></span></span></div>
+  <div id="status"></div>
+  <div id="sub"></div>
+  <button id="big">Buzz</button>
+  <div class="row" id="judgerow" hidden><button class="ok" id="jy">Richtig</button><button class="bad" id="jn">Falsch</button></div>
+  <div class="row" id="ctlrow"></div>
+</div>
+
+<script src="lib/peerjs-1.5.5.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const room=(location.hash.slice(1)||new URLSearchParams(location.search).get('r')||'');
+let peer=null,conn=null,me=null,st=null,lock=null;
+const show=v=>{for(const x of ['gate','pickv','pad'])$(x).hidden=x!==v};
+if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg').textContent='Kein Spiel gefunden. Bitte den QR-Code am Fernseher scannen.'}
+
+function connect(){
+  $('gatemsg').textContent='Verbinde…';
+  if(!peer||peer.destroyed){peer=new Peer();peer.on('error',e=>{$('gatemsg').textContent='Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher noch?';show('gate')})}
+  const go=()=>{
+    conn=peer.connect(room,{reliable:true});
+    conn.on('open',()=>{if(me!=null)conn.send({t:'hello',p:me})});
+    conn.on('data',m=>{if(m&&m.t==='state'){st=m;if(me==null){$('p0').textContent=m.names[0];$('p1').textContent=m.names[1];show('pickv')}else render()}});
+    conn.on('close',()=>{$('gatemsg').textContent='Verbindung verloren.';$('connect').textContent='Neu verbinden';show('gate')});
+  };
+  peer.open?go():peer.on('open',go);
+}
+$('connect').onclick=connect;
+function pick(p){me=p;conn.send({t:'hello',p});show('pad');wake();render()}
+$('p0').onclick=()=>pick(0);$('p1').onclick=()=>pick(1);
+
+async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me!=null)wake()});
+
+const send=m=>{try{conn&&conn.open&&conn.send(m)}catch{}};
+const cmd=c=>send({t:'cmd',c});
+function btn(label,c,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>cmd(c);return b}
+
+$('big').addEventListener('pointerdown',e=>{e.preventDefault();if($('big').disabled)return;send({t:'buzz'});try{navigator.vibrate&&navigator.vibrate(60)}catch{}$('big').classList.add('hot');setTimeout(()=>$('big').classList.remove('hot'),150)});
+$('jy').onclick=()=>send({t:'judge',ok:true});$('jn').onclick=()=>send({t:'judge',ok:false});
+
+function render(){
+  if(!st||me==null)return;
+  const n=st.names,other=1-me;
+  for(const i of [0,1]){$('hn'+i).textContent=n[i];$('hs'+i).textContent=st.score[i]}
+  document.body.style.setProperty('--c',me===0?'var(--p1)':'var(--p2)');
+  $('big').textContent=n[me];
+  const row=$('ctlrow');row.replaceChildren();$('judgerow').hidden=true;
+  let s='',sub='',live=false;
+  if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
+  else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
+  else if(st.phase==='idle'){s='Bereit?';row.append(btn('Abspielen','play','gold'),btn('Anderer Film','next'))}
+  else if(st.phase==='judge'){
+    if(st.winner===me){s='Sag den Titel!';sub='Laut und deutlich'}
+    else{s=n[st.winner]+' hat gebuzzert';sub='Stimmt der Titel?';$('judgerow').hidden=false}
+  }
+  else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Trailer','next','gold'))}
+  else{
+    const locked=st.locked.includes(me);
+    live=!locked;s=locked?'Gesperrt':(st.phase==='paused'?'Und?':'Läuft…');
+    sub=locked?`Jetzt darf ${n[other]} raten`:'';
+    if(st.phase==='paused')row.append(btn('Nochmal','play'),btn('+3 Sek.','more'),btn('Auflösen','show'));
+  }
+  $('status').textContent=s;$('sub').textContent=sub;$('big').disabled=!live;
+}
+}
+</script>
+</body>
+</html>
