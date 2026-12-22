@@ -247,6 +247,7 @@ function onMsg(c,m){
   const i=c.p;if(i!==0&&i!==1)return;
   if(m.t==='buzz')buzz(i);
   else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))judge(!!m.ok)}
+  else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
   else if(m.t==='cmd'){
     if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
     if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();
