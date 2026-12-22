@@ -55,7 +55,8 @@
     <div class="goal"><span id="goaltxt"></span><button id="quit" class="quiet">Beenden</button></div>
     <div class="pl r" style="--c:var(--p2)"><span class="s" id="s2">0</span><span class="n"><span class="dot" id="g2"></span><span id="sn2"></span></span></div>
   </div>
-  <div class="screen">
+  <p class="unlockmsg" id="unlockmsg" hidden>Einmal auf ▶ im Video tippen, um den Ton freizuschalten</p>
+  <div class="screen" id="screen">
     <div id="yt"></div>
     <div class="bar t"></div><div class="bar b"></div>
     <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
@@ -113,11 +114,16 @@ const fmt=n=>n.toLocaleString('de-DE');
 const info=()=>{};
 info();
 
+// Tablets und Handys (v. a. iPad/Safari) erlauben Ton nur nach einem Tippen direkt im Player
+const TOUCH=/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let unlocked=!TOUCH,unlocking=false,durs={};
 let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
 
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
-    events:{onReady:()=>{ready=true;if(vid){player.mute();player.cueVideoById(vid)}},onError:onErr,onStateChange:onState}});
+    events:{onReady:()=>{ready=true;if(vid){if(!TOUCH)player.mute();player.cueVideoById(vid)}},onError:onErr,onStateChange:onState,
+      // Browser blockiert den Start (z. B. iPad, Stromsparmodus): Ton-Freigabe per Tippen im Player wiederholen
+      onAutoplayBlocked:()=>{if(unlocking)return;clearTimeout(timer);clearInterval(waitIv);stopProg();unlocked=false;startUnlock();sync()}}});
 };
 let apiLoaded=false;
 function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
@@ -143,14 +149,16 @@ function newRound(){
 function loadNext(){
   vid=cur.tries.shift();
   if(!vid){seen.add(cur.id);store.set('tq_seen',[...seen]);newRound();return}
-  if(ready){player.mute();player.cueVideoById(vid)}
+  if(ready){if(!TOUCH)player.mute();player.cueVideoById(vid)}
 }
 function onErr(){ // Video nicht einbettbar oder gelöscht: nächsten Trailer probieren
+  if(unlocking){startUnlock();return}
   if(cur){cover('Moment…','Trailer nicht verfügbar, nehme einen anderen');loadNext();if(phase==='loading')setTimeout(()=>play(true),600)}
 }
 function play(fresh){
   if(!ready||!cur){cover('Lädt…','YouTube-Player startet noch');return}
   clearTimeout(timer);phase='loading';cover('Achtung…','');
+  if(TOUCH){playTouch(fresh);return}
   player.mute();player.playVideo();
   waitFor(()=>player.getDuration()>0,()=>{
     const d=player.getDuration();
@@ -163,12 +171,12 @@ function play(fresh){
   });
 }
 function run(ms){
-  player.unMute();player.setVolume(100);uncover();phase='playing';startProg(ms);
+  if(!TOUCH){player.unMute();player.setVolume(100)}uncover();phase='playing';startProg(ms);
   timer=setTimeout(()=>{player.pauseVideo();phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
   if(!cur||phase==='playing')return;
-  phase='loading';player.mute();player.playVideo();
+  phase='loading';if(!TOUCH)player.mute();player.playVideo();
   waitFor(()=>player.getPlayerState()===1,()=>run(3000));
 }
 let waitIv=null;
@@ -177,7 +185,34 @@ function waitFor(cond,fn,tries=0){
   waitIv=setInterval(()=>{n++;let ok=false;try{ok=cond()}catch{}
     if(ok){clearInterval(waitIv);fn()}else if(n>120){clearInterval(waitIv);onErr()}},100);
 }
-function onState(){}
+// Touch-Geräte: nie stumm schalten (iOS pausiert sonst beim Wiederanschalten), direkt an der Startstelle laden
+function playTouch(fresh){
+  const st=player.getPlayerState();
+  if(clipStart==null||fresh===true){
+    const d=durs[vid];
+    clipStart=$('pos').value==='start'?3:d?Math.max(5,d*(0.12+Math.random()*0.6)):8+Math.random()*50;
+    if(d&&clipStart+clipLen>d-8)clipStart=Math.max(0,d*0.3);
+    player.loadVideoById({videoId:vid,startSeconds:clipStart});
+  }else if(st===-1||st===5){player.loadVideoById({videoId:vid,startSeconds:clipStart})}
+  else{player.seekTo(clipStart,true);player.playVideo()}
+  waitFor(()=>{const s=player.getPlayerState();return s===1||s===0},()=>{
+    const d=player.getDuration();if(d>0)durs[vid]=d;
+    if(player.getPlayerState()===0||(d>0&&clipStart+clipLen>d-2)){clipStart=Math.max(0,d*0.3);player.seekTo(clipStart,true);player.playVideo()}
+    waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
+  });
+}
+// Einmalige Ton-Freigabe: ein Trailer, der nicht abgefragt wird, wird per Tippen im Player gestartet
+function startUnlock(){
+  unlocking=true;const u=pickFilm();seen.add(u.id);cur=null;vid=u.v[Math.floor(Math.random()*u.v.length)];phase='idle';
+  $('screen').classList.add('unlock');$('cover').hidden=true;$('unlockmsg').hidden=false;$('buzz').hidden=true;$('rctl').hidden=true;
+  if(ready)player.cueVideoById(vid);
+}
+function onState(e){
+  if(unlocking&&e&&e.data===1){
+    unlocking=false;unlocked=true;try{player.pauseVideo()}catch{}
+    $('screen').classList.remove('unlock');$('unlockmsg').hidden=true;newRound();
+  }
+}
 let progT=null;
 function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width='0';requestAnimationFrame(()=>{p.style.transition=`width ${ms}ms linear`;p.style.width='100%'})}
 function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0'}
@@ -235,7 +270,8 @@ $('go').onclick=()=>{
   loadApi();clipLen=+cfg.len;score=[0,0];upd();
   $('sn1').textContent=$('bn1').textContent=cfg.n1;$('sn2').textContent=$('bn2').textContent=cfg.n2;
   $('goaltxt').textContent=`Erster bis ${cfg.goal}`;
-  $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;newRound();
+  $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;
+  if(unlocked)newRound();else{startUnlock();sync()}
 };
 $('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);$('game').hidden=true;$('start').hidden=false;info();phase='idle';sync()};
 $('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
@@ -255,7 +291,7 @@ let peer=null,conns=[null,null],peeked=false;
 const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
-function state(){return{t:'state',names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,
+function state(){return{t:'state',names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
   title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
 function sync(){if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
@@ -268,6 +304,7 @@ function onMsg(c,m){
   else if(m.t==='decide'&&phase==='counter')decide(m.w);
   else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))peeked=true;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
   else if(m.t==='cmd'){
+    if(unlocking)return;
     if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
     if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();
     else if(m.c==='more'&&phase==='paused')more();
