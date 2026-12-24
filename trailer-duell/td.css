@@ -129,3 +129,8 @@ button:disabled{opacity:.3;cursor:default}
   #plakat{height:min(58vh,130vw);margin:0 auto;grid-row:1}
   .screen.plakat .cover{grid-column:1;grid-row:2;padding:8px}
 }
+
+/* TMDB-Quellenhinweis: Logo unverändert (Farbe, Seitenverhältnis) auf dunklem Grund */
+.billing .tmdb{display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;opacity:1}
+.tmdb img{width:58px;height:auto;flex:none;background:#0d253f;padding:7px;box-sizing:content-box}
+.tmdb span{max-width:34ch}
