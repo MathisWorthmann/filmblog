@@ -130,7 +130,7 @@ All review pages include Schema.org JSON-LD `Review` data, a `<link rel="canonic
 ## Footer & Nav Consistency
 
 Nav and footer are duplicated across every page (no includes/build step). A change to either must be replicated to ALL pages.
-- **Nav links:** Reviews · Trailer-Duell · Kontakt · ← Portfolio
+- **Nav links:** Reviews · Filmquiz (mobil „Quiz“) · Kontakt · ← Portfolio
 - **Footer links:** Impressum · Datenschutz · Portfolio →
 
 ## Outstanding TODOs

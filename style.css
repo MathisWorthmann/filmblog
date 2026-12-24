@@ -389,7 +389,7 @@ footer a:hover { color: var(--accent); }
   to   { clip-path: inset(calc(100% + 14px) 0 0 0); }
 }
 
-/* Nav-Link zum Trailer-Duell: auf schmalen Bildschirmen kurz „Spiel“ */
+/* Nav-Link zum Filmquiz: auf schmalen Bildschirmen kurz „Quiz“ */
 nav .nav-links .nav-short { display: none; }
 
 /* ── RESPONSIVE ── */
