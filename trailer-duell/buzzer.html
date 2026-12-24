@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Trailer-Duell · Buzzer</title>
+<title>Filmquiz · Buzzer</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
 <link rel="stylesheet" href="td.css">
@@ -33,7 +33,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 <body>
 
 <div class="view center" id="gate">
-  <h1 class="mini">Trailer<br>Duell</h1>
+  <h1 class="mini">Film<br>Quiz</h1>
   <button class="gold" id="connect" style="align-self:center;margin-top:24px">Verbinden</button>
   <p class="small">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
   <p class="small" id="gatemsg"></p>
@@ -102,6 +102,7 @@ function render(){
   let s='',sub='',live=false;
   if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
   else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
+  else if(st.choosing){s='Gleich geht’s los';sub='Am Fernseher ein Quiz auswählen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
   else if(st.phase==='idle'){s='Bereit?';row.append(btn(pl?'Aufdecken':'Abspielen','play','gold'),btn('Anderer Film','next'))}
   else if(st.phase==='judge'){

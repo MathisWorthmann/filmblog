@@ -3,25 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trailer-Duell</title>
+<title>Filmquiz</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
 <link rel="stylesheet" href="td.css">
 </head>
 <body>
 
-<section id="start">
+<section id="wahl">
+  <h1 class="wtitle">Welches Quiz?</h1>
+  <div class="wahl">
+    <a class="poster" href="#trailer"><span class="ptitle">Trailer<span>Duell</span></span><span class="tagline">Kurzer Schnipsel, welcher Film?</span></a>
+    <a class="poster blau" href="#plakate" id="wplakat"><span class="ptitle">Plakat<span>Duell</span></span><span class="tagline">Erst Pixel, dann Plakat</span></a>
+  </div>
+  <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
+</section>
+
+<section id="start" hidden>
   <div class="poster">
     <div class="cast">
       <label class="vh" for="n1">Spieler 1</label><input id="n1" placeholder="Spieler 1" autocomplete="off">
       <label class="vh" for="n2">Spieler 2</label><input id="n2" placeholder="Spieler 2" autocomplete="off">
     </div>
     <h1 class="ptitle"><span id="mtitle">Trailer</span><span>Duell</span></h1>
-    <fieldset class="modes" id="modes" hidden>
-      <legend class="vh">Spielmodus</legend>
-      <label><input type="radio" name="mode" value="trailer" checked><span>Trailer</span></label>
-      <label><input type="radio" name="mode" value="plakat"><span>Plakate</span></label>
-    </fieldset>
     <div class="opts">
       <div data-mode="plakat" hidden><label for="dur">Scharf nach</label>
         <select id="dur"><option value="20">20 Sek.</option><option value="40" selected>40 Sek.</option><option value="60">60 Sek.</option><option value="90">90 Sek.</option></select></div>
@@ -55,7 +59,7 @@
       </div>
     </div>
   </div>
-  <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
+  <p class="foot"><a href="#">Anderes Quiz</a> · <a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
 </section>
 
 <section id="game" hidden>
@@ -334,11 +338,22 @@ function setMode(m){
   for(const e of document.querySelectorAll('[data-mode]'))e.hidden=e.dataset.mode!==m;
   $('more').textContent=plakat()?'Schärfer':'+3 Sekunden';
   document.querySelector('.opts').classList.toggle('two',plakat());
+  for(const e of document.querySelectorAll('#start .poster,#win .poster'))e.classList.toggle('blau',plakat());
   $('screen').classList.toggle('plakat',plakat());$('yt').hidden=plakat();cv.hidden=!plakat();
 }
-for(const e of document.querySelectorAll('input[name=mode]')){e.onchange=()=>{setMode(e.value);sync()}}
-$('modes').hidden=!POOL.plakat.length;
-setMode(POOL.plakat.length?document.querySelector('input[name=mode]:checked').value:'trailer');
+// Auswahlseite: #trailer oder #plakate öffnet das Quiz, ohne Hash steht die Auswahl da.
+// Alles bleibt auf einer Seite, damit verbundene Handys beim Wechsel verbunden bleiben.
+function route(){
+  if(!$('game').hidden)$('quit').click();
+  const m={'#trailer':'trailer','#plakate':'plakat'}[location.hash];
+  const ok=!!m&&POOL[m].length>0;
+  if(ok)setMode(m);
+  document.title=ok?(plakat()?'Plakat-Duell':'Trailer-Duell'):'Filmquiz';
+  $('win').hidden=true;$('start').hidden=!ok;$('wahl').hidden=ok;
+  scrollTo(0,0);sync();
+}
+$('wplakat').hidden=!POOL.plakat.length;
+addEventListener('hashchange',route);
 
 $('go').onclick=()=>{
   cfg={n1:$('n1').value||'Spieler 1',n2:$('n2').value||'Spieler 2',len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
@@ -368,7 +383,7 @@ let peer=null,conns=[null,null],peeked=false;
 const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
-function state(){return{t:'state',mode,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
+function state(){return{t:'state',mode,choosing:!$('wahl').hidden,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
   title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
 function sync(){if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
@@ -382,6 +397,7 @@ function onMsg(c,m){
   else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))peeked=true;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
   else if(m.t==='cmd'){
     if(unlocking)return;
+    if(!$('wahl').hidden)return;
     if(!$('win').hidden||$('game').hidden){if(m.c==='start'){$('win').hidden=true;$('go').click()}return}
     if(m.c==='play'&&(phase==='idle'||phase==='paused'))$('play').click();
     else if(m.c==='more'&&(phase==='paused'||(plakat()&&phase==='playing')))more();
@@ -410,6 +426,7 @@ $('phoneon').onclick=()=>{
 $('n1').addEventListener('input',()=>{dots();sync()});$('n2').addEventListener('input',()=>{dots();sync()});
 {const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
 newRound=w(newRound);counter=w(counter);decide=w(decide);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
+route();
 document.addEventListener('keydown',e=>{
   if($('game').hidden||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();

@@ -50,7 +50,7 @@ Pure static site: one `.html` file per page, one `style.css` for all styling.
 - `kontakt.html` — contact page (mailto link; no form, no backend)
 - `impressum.html`, `datenschutz.html` — German legal pages
 - `404.html` — custom error page
-- `trailer-duell/` — Filmquiz (eigenes CSS `td.css`, JS, `films.js` als Filmpool, `buzzer.html` für Handys via PeerJS). Ausnahme von „no JavaScript“; lädt YouTube, PeerJS und TMDB-Plakate erst nach Klick (siehe Datenschutz Abschnitte 4 bis 6). Zwei Spielmodi (Trailer, Plakate); der Plakat-Modus nutzt nur Filme mit Feld `p` (TMDB-Posterpfad) in `films.js` und ist ohne solche Filme ausgeblendet. `noindex`, nicht in der Sitemap.
+- `trailer-duell/` — Filmquiz (eigenes CSS `td.css`, JS, `films.js` als Filmpool, `buzzer.html` für Handys via PeerJS). Ausnahme von „no JavaScript“; lädt YouTube, PeerJS und TMDB-Plakate erst nach Klick (siehe Datenschutz Abschnitte 4 bis 6). Startet mit einer Auswahlseite, `#trailer` und `#plakate` öffnen das jeweilige Quiz (alles in einer HTML-Datei, damit verbundene Handys beim Wechsel verbunden bleiben). Der Plakat-Modus nutzt nur Filme mit Feld `p` (TMDB-Posterpfad) in `films.js` und ist ohne solche Filme ausgeblendet. `noindex`, nicht in der Sitemap.
 
 **Assets:**
 - `fonts/` — 8 self-hosted `.woff2` files (Playfair Display + Source Sans 3); no external font CDN
