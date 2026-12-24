@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Trailer-Duell · Buzzer</title>
+<title>Filmquiz · Buzzer</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
 <link rel="stylesheet" href="td.css">
@@ -33,7 +33,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 <body>
 
 <div class="view center" id="gate">
-  <h1 class="mini">Trailer<br>Duell</h1>
+  <h1 class="mini">Film<br>Quiz</h1>
   <button class="gold" id="connect" style="align-self:center;margin-top:24px">Verbinden</button>
   <p class="small">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
   <p class="small" id="gatemsg"></p>
@@ -98,11 +98,13 @@ function render(){
   document.body.style.setProperty('--c',me===0?'var(--p1)':'var(--p2)');
   $('big').textContent=n[me];
   const row=$('ctlrow');row.replaceChildren();$('judgerow').hidden=true;$('peekrow').hidden=true;$('sub').classList.remove('peek');
+  const pl=st.mode==='plakat';
   let s='',sub='',live=false;
   if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
   else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
+  else if(st.choosing){s='Gleich geht’s los';sub='Am Fernseher ein Quiz auswählen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
-  else if(st.phase==='idle'){s='Bereit?';row.append(btn('Abspielen','play','gold'),btn('Anderer Film','next'))}
+  else if(st.phase==='idle'){s='Bereit?';row.append(btn(pl?'Aufdecken':'Abspielen','play','gold'),btn('Anderer Film','next'))}
   else if(st.phase==='judge'){
     if(st.winner===me){s='Sag den Titel!';sub='Laut und deutlich'}
     else{s=n[st.winner]+' hat gebuzzert';$('judgerow').hidden=false;
@@ -112,12 +114,13 @@ function render(){
   else if(st.phase==='counter'){s=st.title;sub=(st.year?st.year+' · ':'')+'Wer hatte recht?';
     const d=(label,w,cls)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>send({t:'decide',w});return b};
     row.append(d(n[0],0,'ok'),d(n[1],1,'ok'),d('Keiner',null,'bad'))}
-  else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Trailer','next','gold'))}
+  else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Film','next','gold'))}
   else{
     const locked=st.locked.includes(me);
     live=!locked;s=locked?'Gesperrt':(st.phase==='paused'?'Und?':'Läuft…');
     sub=locked?`Jetzt darf ${n[other]} raten`:'';
-    if(st.phase==='paused')row.append(btn('Nochmal','play'),btn('+3 Sek.','more'),btn('Auflösen','show'));
+    if(pl){if(st.phase==='paused')row.append(btn('Weiter','play'),btn('Auflösen','show'));else if(st.phase==='playing')row.append(btn('Schärfer','more'))}
+    else if(st.phase==='paused')row.append(btn('Nochmal','play'),btn('+3 Sek.','more'),btn('Auflösen','show'));
   }
   $('status').textContent=s;$('sub').textContent=sub;$('big').disabled=!live;
 }
