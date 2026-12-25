@@ -66,23 +66,51 @@ let peer=null,conn=null,me=null,st=null,lock=null,peek=null;
 const show=v=>{for(const x of ['gate','pickv','pad'])$(x).hidden=x!==v};
 if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg').textContent='Kein Spiel gefunden. Bitte den QR-Code am Fernseher scannen.'}
 
+// Jeder Versuch nutzt eine frische Verbindung: Nach dem Wechsel in eine andere App ist die alte oft tot,
+// ohne dass der Browser das meldet.
+let versuch=0,run=0,verbunden=false,wait=null,pongT=null;
 function connect(){
+  const id=++run;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
+  if(peer)try{peer.destroy()}catch{}
+  conn=null;versuch++;
   $('gatemsg').textContent='Verbinde…';
-  if(!peer||peer.destroyed){peer=new Peer();peer.on('error',e=>{$('gatemsg').textContent='Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher noch?';show('gate')})}
-  const go=()=>{
-    conn=peer.connect(room,{reliable:true});
-    conn.on('open',()=>{if(me!=null)conn.send({t:'hello',p:me})});
-    conn.on('data',m=>{if(m&&m.t==='peek'){peek=m;render();return}if(m&&m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me==null){$('p0').textContent=m.names[0];$('p1').textContent=m.names[1];show('pickv')}else render()}});
-    conn.on('close',()=>{$('gatemsg').textContent='Verbindung verloren.';$('connect').textContent='Neu verbinden';show('gate')});
+  if(me!=null&&st)render();
+  const weg=grund=>{ // Versuch gescheitert oder Verbindung verloren
+    if(id!==run)return;
+    run++;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
+    if(versuch<4&&document.visibilityState==='visible'){wait=setTimeout(connect,versuch*700);if(me!=null&&st)render();return}
+    versuch=0;$('gatemsg').textContent=grund;$('connect').textContent='Neu verbinden';show('gate');
   };
-  peer.open?go():peer.on('open',go);
+  wait=setTimeout(()=>weg('Keine Antwort. Läuft das Spiel am Fernseher oder Tablet noch?'),8000);
+  const p=peer=new Peer();
+  p.on('error',e=>{if(!verbunden)weg('Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher oder Tablet noch?')});
+  p.on('open',()=>{
+    if(id!==run)return;
+    const c=conn=p.connect(room,{reliable:true});
+    c.on('open',()=>{if(id!==run)return;verbunden=true;versuch=0;clearTimeout(wait);if(me!=null){c.send({t:'hello',p:me});show('pad')}});
+    c.on('data',m=>{
+      if(id!==run||!m)return;
+      if(m.t==='pong'){clearTimeout(pongT);return}
+      if(m.t==='peek'){peek=m;render();return}
+      if(m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me==null){$('p0').textContent=m.names[0];$('p1').textContent=m.names[1];show('pickv')}else render()}
+    });
+    c.on('close',()=>weg('Verbindung verloren.'));
+  });
 }
-$('connect').onclick=connect;
+$('connect').onclick=()=>{versuch=0;connect()};
+// Zurück in der App: kurz prüfen, ob das Spiel noch antwortet, sonst selbst neu verbinden
+function pruefen(){
+  if(!run)return; // noch nie auf Verbinden getippt
+  versuch=0;
+  if(!verbunden||!conn||!conn.open){connect();return}
+  const id=run;clearTimeout(pongT);pongT=setTimeout(()=>{if(id===run)connect()},1500);
+  try{conn.send({t:'ping'})}catch{connect()}
+}
 function pick(p){me=p;conn.send({t:'hello',p});show('pad');wake();render()}
 $('p0').onclick=()=>pick(0);$('p1').onclick=()=>pick(1);
 
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me!=null)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(me!=null)wake();pruefen()}});
 
 const send=m=>{try{conn&&conn.open&&conn.send(m)}catch{}};
 const cmd=c=>send({t:'cmd',c});
@@ -100,7 +128,8 @@ function render(){
   const row=$('ctlrow');row.replaceChildren();$('judgerow').hidden=true;$('peekrow').hidden=true;$('sub').classList.remove('peek');
   const pl=st.mode==='plakat';
   let s='',sub='',live=false;
-  if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
+  if(!verbunden){s='Verbinde neu…'}
+  else if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
   else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
   else if(st.choosing){s='Gleich geht’s los';sub='Am Fernseher ein Quiz auswählen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}

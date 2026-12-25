@@ -76,6 +76,7 @@
     <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
     <div class="prog" id="prog"></div>
   </div>
+  <div class="unten">
   <div class="buzz" id="buzz">
     <button style="--c:var(--p1)" id="b1"><span id="bn1"></span><small>Taste A</small></button>
     <button style="--c:var(--p2)" id="b2"><span id="bn2"></span><small>Taste L</small></button>
@@ -101,6 +102,7 @@
     <div class="big" id="soltitle"></div>
     <p id="solyear"></p>
     <div class="ctl center"><button class="gold" id="next">Nächster Film</button><button id="watch" data-mode="trailer">Trailer weiterschauen</button></div>
+  </div>
   </div>
 </section>
 
@@ -267,7 +269,7 @@ function playPoster(){
   if(!cur||(phase!=='idle'&&phase!=='paused'))return;
   if(!img){newRound()} // nach Verbindungsproblem neu versuchen
   phase='loading';
-  if(loaded())reveal();else cover('Moment…','Plakat wird geladen');
+  if(loaded())reveal();else{cover('Moment…','Plakat wird geladen');sync()}
 }
 function reveal(){phase='playing';$('play').hidden=true;cover('Welcher Film?');tick();sync()}
 function tick(){
@@ -339,7 +341,7 @@ function setMode(m){
   $('more').textContent=plakat()?'Schärfer':'+3 Sekunden';
   document.querySelector('.opts').classList.toggle('two',plakat());
   for(const e of document.querySelectorAll('#start .poster,#win .poster'))e.classList.toggle('blau',plakat());
-  $('screen').classList.toggle('plakat',plakat());$('yt').hidden=plakat();cv.hidden=!plakat();
+  $('game').classList.toggle('plakat',plakat());$('yt').hidden=plakat();cv.hidden=!plakat();
 }
 // Auswahlseite: #trailer oder #plakate öffnet das Quiz, ohne Hash steht die Auswahl da.
 // Alles bleibt auf einer Seite, damit verbundene Handys beim Wechsel verbunden bleiben.
@@ -358,6 +360,7 @@ addEventListener('hashchange',route);
 $('go').onclick=()=>{
   cfg={n1:$('n1').value||'Spieler 1',n2:$('n2').value||'Spieler 2',len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
   if(!POOL[mode].length)return;
+  wachAn=true;wachHalten();
   if(!plakat())loadApi();
   clipLen=+cfg.len;score=[0,0];upd();
   $('sn1').textContent=$('bn1').textContent=cfg.n1;$('sn2').textContent=$('bn2').textContent=cfg.n2;
@@ -366,7 +369,7 @@ $('go').onclick=()=>{
   if(unlocked||plakat())newRound();else{startUnlock();sync()}
 };
 $('quit').onclick=()=>{try{player.stopVideo()}catch{}clearTimeout(timer);clearInterval(waitIv);stopProg();img=null;cur=null;phase='idle';$('game').hidden=true;$('start').hidden=false;info();sync()};
-$('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info()};
+$('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info();sync()};
 $('play').onclick=()=>{if(phase==='judge'||phase==='counter'||phase==='solved')return;if(phase==='idle')play(true);else play(false)};
 $('again').onclick=()=>{if(clipStart!=null)play(false)};
 $('more').onclick=more;
@@ -375,19 +378,21 @@ $('skip').onclick=()=>newRound();
 $('next').onclick=()=>newRound();
 $('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
 $('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
-$('ctr').onclick=counter;$('cw0').onclick=()=>decide(0);$('cw1').onclick=()=>decide(1);$('cwn').onclick=()=>decide(null);
+$('ctr').onclick=()=>counter();$('cw0').onclick=()=>decide(0);$('cw1').onclick=()=>decide(1);$('cwn').onclick=()=>decide(null);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
 
 // ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
 let peer=null,conns=[null,null],peeked=false;
 const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
+  $('game').classList.toggle('handys',conns.every(c=>c&&c.open)); // beide Handys da: Buzzer am Bildschirm unnötig
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
 function state(){return{t:'state',mode,choosing:!$('wahl').hidden,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
   title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
-function sync(){if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
+function sync(){$('game').dataset.phase=phase;if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
   if(!m||typeof m!=='object')return;
+  if(m.t==='ping'){try{c.send({t:'pong'})}catch{}return}
   if(m.t==='hello'&&(m.p===0||m.p===1)){if(conns[m.p]&&conns[m.p]!==c)try{conns[m.p].close()}catch{}conns[m.p]=c;c.p=m.p;dots();sync();return}
   const i=c.p;if(i!==0&&i!==1)return;
   if(m.t==='buzz')buzz(i);
@@ -405,6 +410,8 @@ function onMsg(c,m){
     else if(m.c==='next')newRound();
   }
 }
+// Verbindung zum Vermittlungsserver wiederherstellen, z. B. nachdem das Tablet im Ruhemodus war
+function peerWach(){if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}}
 function startPeer(){
   if(peer||!window.Peer)return;
   const id='trailerduell-'+Math.random().toString(36).slice(2,10);
@@ -415,11 +422,20 @@ function startPeer(){
     $('qrurl').textContent=url;$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
   });
   peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{for(const i of [0,1])if(conns[i]===c)conns[i]=null;dots()});c.on('open',()=>c.send(state()))});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
+  peer.on('disconnected',()=>setTimeout(peerWach,1000));
   peer.on('error',e=>{$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
   $('phoneoff').hidden=true;$('phonebox').hidden=false;dots();
 }
+// Bildschirm wach halten, solange die Seite offen ist (ab dem ersten Tippen auf Start oder Verbinden)
+let wach=null,wachAn=false;
+async function wachHalten(){
+  if(!wachAn||!navigator.wakeLock||document.visibilityState!=='visible'||(wach&&!wach.released))return;
+  try{wach=await navigator.wakeLock.request('screen')}catch{} // z. B. Stromsparmodus: beim nächsten Tippen erneut
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wachHalten();peerWach()}});
+document.addEventListener('click',()=>wachHalten());
 $('phoneon').onclick=()=>{
+  wachAn=true;
   if(window.Peer){startPeer();return}
   const sc=document.createElement('script');sc.src='lib/peerjs-1.5.5.min.js';sc.onload=startPeer;document.body.appendChild(sc);
 };
