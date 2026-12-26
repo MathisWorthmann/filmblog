@@ -76,6 +76,7 @@
     <canvas id="plakat" role="img" aria-label="Verpixeltes Filmplakat" hidden></canvas>
     <div class="bar t"></div><div class="bar b"></div>
     <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
+    <div class="zahl" id="zahl" hidden aria-hidden="true"></div>
     <div class="prog" id="prog"></div>
   </div>
   <div class="unten">
@@ -141,7 +142,7 @@ let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer
 
 window.onYouTubeIframeAPIReady=()=>{
   const neu=(id,fertig)=>new YT.Player(id,{host:'https://www.youtube-nocookie.com',playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
-    events:{onReady:fertig,onError:e=>TOUCH?onErr():spurFehler(e.target),onStateChange:onState,
+    events:{onReady:fertig,onError:e=>TOUCH?onErr():spurFehler(e.target),onStateChange:e=>{if(e.data===1)e.target.seitAn=performance.now();onState(e)},
       // Browser blockiert den Start (z. B. iPad, Stromsparmodus): Ton-Freigabe per Tippen im Player wiederholen
       onAutoplayBlocked:()=>{if(unlocking||!TOUCH)return;clearTimeout(timer);clearInterval(waitIv);stopProg();unlocked=false;startUnlock();sync()}}});
   if(TOUCH){player=neu('yt',()=>{ready=true;if(vid)player.cueVideoById(vid)});return}
@@ -158,10 +159,11 @@ function spurStarten(p){const sp={p};spurFilm(sp);return sp}
 function spurFilm(sp){sp.film=pickFilm();sp.tries=[...sp.film.v].sort(()=>Math.random()-.5);if(sp===akt)cur=sp.film;spurLaden(sp)}
 function spurLaden(sp){
   if(sp===akt)clipStart=null;
-  sp.vid=sp.tries.shift();sp.bereit=false;sp.start=null;sp.seit=performance.now();
+  sp.vid=sp.tries.shift();sp.bereit=false;sp.start=$('pos').value==='start'?3:10+Math.random()*60; // gleich an der Startstelle laden, spart einen Sprung
+  sp.seit=performance.now();
   if(!sp.vid){seen.add(sp.film.id);spurFilm(sp);return}
   if(sp===akt)vid=sp.vid;
-  sp.p.mute();sp.p.loadVideoById(sp.vid);
+  sp.p.mute();sp.p.loadVideoById({videoId:sp.vid,startSeconds:sp.start});
 }
 function spurFehler(p){for(const sp of [akt,folge])if(sp&&sp.p===p&&phase!=='solved')spurLaden(sp)}
 function spurSprung(sp,d){
@@ -174,10 +176,9 @@ function spurPflege(sp){
   let st,d,t,url;try{st=sp.p.getPlayerState();d=sp.p.getDuration();t=sp.p.getCurrentTime();url=sp.p.getVideoUrl()}catch{return}
   if(!sp.bereit&&performance.now()-sp.seit>15000){spurLaden(sp);return} // hängt: nächsten Trailer nehmen
   if(!url||!url.includes(sp.vid)||!(d>0))return; // noch das vorige Video
-  if(sp.start==null){if(st===1)spurSprung(sp,d);return}
-  if(!sp.bereit){if(st===1&&Math.abs(t-sp.start)<3)sp.bereit=true;return}
+  if(!sp.bereit&&st===1&&t>=sp.start-3&&t<sp.start+15)sp.bereit=true;
   const ende=$('pos').value==='start'?Math.min(28,d-10):d-10; // Reserve für den längsten Schnipsel
-  if(st===0||t>ende)spurSprung(sp,d);
+  if(st===0||(st===1&&t>ende)||(!sp.bereit&&sp.start>ende))spurSprung(sp,d);
 }
 if(!TOUCH)setInterval(()=>{if(ready&&!plakat()&&!$('game').hidden){spurPflege(akt);spurPflege(folge)}},100);
 function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere lädt den übernächsten Trailer
@@ -195,7 +196,7 @@ const ruhe=()=>{try{TOUCH||plakat()||clipStart!=null?player.pauseVideo():player.
 let apiLoaded=false;
 function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
 
-function cover(big,sub){$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
+function cover(big,sub){if(!plakat())zahlAus();$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
 function uncover(){$('cover').hidden=true}
 function upd(){$('s1').textContent=score[0];$('s2').textContent=score[1]}
 
@@ -233,15 +234,26 @@ function play(fresh){
   if(!ready||!cur){cover('Lädt…','YouTube-Player startet noch');return}
   clearTimeout(timer);phase='loading';cover('Achtung…','');
   if(TOUCH){playTouch(fresh);return}
-  if(clipStart==null){ // Trailer läuft schon verdeckt: ab der aktuellen Stelle zeigen
-    waitFor(()=>akt.bereit&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
+  if(clipStart==null){ // Trailer läuft schon verdeckt: nach kurzer Pause ab der aktuellen Stelle zeigen
+    const ab=performance.now()+ACHTUNG;
+    waitFor(()=>performance.now()>=ab&&akt.bereit&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
     return;
   }
   player.mute();player.seekTo(clipStart,true);player.playVideo();
   waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
 }
+const ACHTUNG=1500; // so lange steht „Achtung…“ vor dem ersten Schnipsel
+// Solange YouTube nach einem Start oder Sprung seinen Pause-Knopf zeigt (gut 5 Sekunden), liegt eine Countdown-Scheibe darüber
+let zahlIv=null;
+function zahlAus(){clearInterval(zahlIv);$('zahl').hidden=true}
+function zahlAn(ms){
+  zahlAus();if(TOUCH)return;
+  const ende=performance.now()+ms,frei=(player.seitAn||0)+5300;
+  const bild=()=>{const n=performance.now();if(n>=frei||n>=ende){zahlAus();return}$('zahl').textContent=Math.ceil((ende-n)/1000);$('zahl').hidden=false};
+  bild();zahlIv=setInterval(bild,50);
+}
 function run(ms){
-  if(!TOUCH){player.unMute();player.setVolume(100)}uncover();phase='playing';startProg(ms);
+  if(!TOUCH){player.unMute();player.setVolume(100)}zahlAn(ms);uncover();phase='playing';startProg(ms);
   timer=setTimeout(()=>{phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');ruhe();sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
@@ -430,7 +442,7 @@ function setMode(m){
   for(const e of document.querySelectorAll('[data-mode]'))e.hidden=e.dataset.mode!==m;
   $('more').textContent=plakat()?'Schärfer':'+3 Sekunden';
   for(const e of document.querySelectorAll('#start .poster,#win .poster'))e.classList.toggle('blau',plakat());
-  $('game').classList.toggle('plakat',plakat());$('yt').hidden=$('yt2').hidden=plakat();cv.hidden=!plakat();
+  $('game').classList.toggle('plakat',plakat());$('game').classList.toggle('trailer',!plakat());$('yt').hidden=$('yt2').hidden=plakat();cv.hidden=!plakat();
 }
 // Auswahlseite: #trailer oder #plakate öffnet das Quiz, ohne Hash steht die Auswahl da.
 // Alles bleibt auf einer Seite, damit verbundene Handys beim Wechsel verbunden bleiben.
