@@ -10,8 +10,9 @@ function fokus(e){if(e){e.focus({preventScroll:true});e.scrollIntoView({block:'n
 function vorgabe(){for(const s of VORRANG){const e=[...document.querySelectorAll(s)].find(da);if(e){fokus(e);return}}}
 
 // Verschwindet der markierte Knopf oder beginnt eine neue Runde, springt die Markierung auf den wichtigsten Knopf
-let lage='';
+let lage='',tippt=null;
 function pflege(){
+  for(const e of document.querySelectorAll('input'))if(e!==tippt)e.readOnly=true;
   const neu=$('game').hidden?'':$('game').dataset.phase||'',runde=neu==='idle'&&lage!=='idle';lage=neu;
   if(runde||!da(document.activeElement)||document.activeElement===document.body)vorgabe();
 }
@@ -34,8 +35,6 @@ function gehe(dx,dy){
 }
 
 // Namensfelder öffnen die Bildschirmtastatur erst nach OK, nicht schon beim Darüberlaufen
-let tippt=null;
-for(const e of document.querySelectorAll('input'))e.readOnly=true;
 function tippen(e){tippt=e;e.readOnly=false;e.select();if(window.FilmquizApp)FilmquizApp.tastatur()}
 function fertig(){if(tippt){tippt.readOnly=true;tippt=null}}
 document.addEventListener('focusout',fertig);

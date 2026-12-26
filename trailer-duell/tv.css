@@ -17,7 +17,9 @@
 /* Start: Plakat links, Handys rechts */
 .tv #start:not([hidden]){height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center;padding:30px 60px}
 .tv #start .poster{max-width:none;margin:0;padding:30px 50px 24px}
-.tv #start .ptitle{font-size:190px}
+.tv #start .ptitle{font-size:145px}
+.tv .anzahl{font-size:30px}
+.tv .anzahl button{width:58px}
 .tv .cast input:focus{outline-offset:0!important}
 .tv .cast input:not(:read-only){background:#0005}
 .tv .opts{margin-top:24px}
