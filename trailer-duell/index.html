@@ -21,10 +21,8 @@
 
 <section id="start" hidden>
   <div class="poster">
-    <div class="cast">
-      <label class="vh" for="n1">Spieler 1</label><input id="n1" placeholder="Spieler 1" autocomplete="off">
-      <label class="vh" for="n2">Spieler 2</label><input id="n2" placeholder="Spieler 2" autocomplete="off">
-    </div>
+    <div class="anzahl" id="anzahl" role="group" aria-label="Anzahl der Spieler"><button aria-pressed="true">2</button><button aria-pressed="false">3</button><button aria-pressed="false">4</button><span aria-hidden="true">Spieler</span></div>
+    <div class="cast" id="cast"></div>
     <h1 class="ptitle"><span id="mtitle">Trailer</span><span>Duell</span></h1>
     <div class="opts">
       <div data-mode="plakat" hidden><label for="art">Variante</label>
@@ -56,7 +54,7 @@
       <div>
         <p>QR-Code scannen, Namen antippen.</p>
         <p class="small" id="qrurl" hidden></p>
-        <p><span class="dot" id="d1"></span><span id="dn1"></span><br><span class="dot" id="d2"></span><span id="dn2"></span></p>
+        <p id="dliste"></p>
         <p class="small" id="peerstat"></p>
       </div>
     </div>
@@ -65,10 +63,8 @@
 </section>
 
 <section id="game" hidden>
-  <div class="marquee">
-    <div class="pl" style="--c:var(--p1)"><span class="s" id="s1">0</span><span class="n"><span class="dot" id="g1"></span><span id="sn1"></span></span></div>
+  <div class="marquee" id="marquee">
     <div class="goal"><span id="goaltxt"></span><button id="quit" class="quiet">Beenden</button></div>
-    <div class="pl r" style="--c:var(--p2)"><span class="s" id="s2">0</span><span class="n"><span class="dot" id="g2"></span><span id="sn2"></span></span></div>
   </div>
   <p class="unlockmsg" id="unlockmsg" hidden>Einmal auf ▶ im Video tippen, um den Ton freizuschalten</p>
   <div class="screen" id="screen">
@@ -80,10 +76,7 @@
     <div class="prog" id="prog"></div>
   </div>
   <div class="unten">
-  <div class="buzz" id="buzz">
-    <button style="--c:var(--p1)" id="b1"><span id="bn1"></span><small>Taste A</small></button>
-    <button style="--c:var(--p2)" id="b2"><span id="bn2"></span><small>Taste L</small></button>
-  </div>
+  <div class="buzz" id="buzz"></div>
   <div class="ctl center" id="rctl">
     <button class="gold" id="play">Abspielen</button>
     <button id="again" data-mode="trailer">Nochmal</button>
@@ -98,7 +91,7 @@
   </div>
   <div class="reveal" id="cpanel" hidden>
     <p>Wer hatte recht?</p>
-    <div class="ctl center"><button class="ok" id="cw0"></button><button class="ok" id="cw1"></button><button class="bad" id="cwn">Keiner</button></div>
+    <div class="ctl center"><button class="bad" id="cwn">Keiner</button></div>
   </div>
   <div class="reveal" id="sol" hidden>
     <p id="solwho"></p>
@@ -129,7 +122,33 @@ const plakat=()=>mode==='plakat';
 const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern (Datenschutz)
 let seen=new Set(store.get('tq_seen',[]));
 let cfg=store.get('tq_cfg',null);
-if(cfg){$('n1').value=cfg.n1;$('n2').value=cfg.n2;$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
+if(cfg){$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
+// ---------- Spieler: Felder, Punktestand und Buzzer für 2 bis 4 Leute ----------
+const ALLE=[0,1,2,3];
+let anzahl=2;
+const spieler=()=>ALLE.slice(0,anzahl);
+const TASTEN={2:'al',3:'agl',4:'afjl'};
+for(const i of ALLE){
+  const k=i+1,c=`style="--c:var(--p${k})"`,dazu=(id,html)=>$(id).insertAdjacentHTML('beforeend',html);
+  dazu('cast',`<input id="n${k}" aria-label="Name Spieler ${k}" placeholder="Spieler ${k}" autocomplete="off">`);
+  dazu('dliste',`<span class="dz" id="dz${k}"><span class="dot" id="d${k}"></span><span id="dn${k}"></span></span>`);
+  dazu('marquee',`<div class="pl" id="pl${k}" ${c}><span class="s" id="s${k}">0</span><span class="n"><span class="dot" id="g${k}"></span><span id="sn${k}"></span></span></div>`);
+  dazu('buzz',`<button id="b${k}" ${c}><span class="bn" id="bn${k}"></span><small id="bt${k}"></small></button>`);
+  $('cwn').insertAdjacentHTML('beforebegin',`<button class="ok" id="cw${i}"></button>`);
+}
+$('marquee').insertBefore($('pl1'),$('marquee').firstChild);
+function setAnzahl(n){
+  anzahl=n;score=ALLE.map(()=>0);
+  for(const b of $('anzahl').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.textContent===n);
+  for(const i of ALLE){const k=i+1;for(const d of ['n','dz','pl','b'])$(d+k).hidden=i>=n;$('bt'+k).textContent='Taste '+(TASTEN[n][i]||'').toUpperCase()}
+  $('pl2').classList.toggle('r',n===2);
+  $('game').classList.toggle('viele',n>2);$('game').style.setProperty('--n',n);
+  $('cast').classList.toggle('drei',n===3);
+}
+// Wer in dieser Runde noch raten darf, und wer bei einem Gegenvorschlag recht haben kann
+const offen=()=>spieler().filter(i=>!locked.has(i));
+const kandidaten=()=>offen().filter(i=>!peeked.has(i));
+const liste=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
 const PN=i=>$('n'+(i+1)).value.trim()||'Spieler '+(i+1);
 const fmt=n=>n.toLocaleString('de-DE');
 const info=()=>{};
@@ -138,7 +157,9 @@ info();
 // Tablets und Handys (v. a. iPad/Safari) erlauben Ton nur nach einem Tippen direkt im Player
 const TOUCH=/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let unlocked=!TOUCH,unlocking=false,durs={};
-let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
+let player,ready=false,score=[0,0,0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
+const peeked=new Set(); // wer sich in dieser Runde den Titel am Handy hat zeigen lassen
+setAnzahl(2);
 
 window.onYouTubeIframeAPIReady=()=>{
   const neu=(id,fertig)=>new YT.Player(id,{host:'https://www.youtube-nocookie.com',playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
@@ -198,7 +219,7 @@ function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createEle
 
 function cover(big,sub){if(!plakat())zahlAus();$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
 function uncover(){$('cover').hidden=true}
-function upd(){$('s1').textContent=score[0];$('s2').textContent=score[1]}
+function upd(){for(const i of ALLE)$('s'+(i+1)).textContent=score[i]}
 
 function pickFilm(){
   let pool=POOL[mode].filter(f=>!seen.has(f.id)&&f!==cur&&!(akt&&f===akt.film));
@@ -209,9 +230,9 @@ function newRound(){
   clearTimeout(timer);stopProg();
   clearInterval(waitIv);
   if(TOUCH||plakat())cur=pickFilm();else spurWechsel();
-  locked.clear();clipStart=null;peeked=false;
+  locked.clear();clipStart=null;peeked.clear();
   $('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
-  $('b1').disabled=$('b2').disabled=false;
+  for(const i of ALLE)$('b'+(i+1)).disabled=false;
   phase='idle';cover('Bereit?',plakat()?'Drück auf Aufdecken':'Drück auf Abspielen');
   $('play').hidden=false;$('play').textContent=plakat()?'Aufdecken':'Abspielen';
   if(plakat()){loadPoster();return}
@@ -389,9 +410,9 @@ function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width
 function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0'}
 
 function buzz(i){
-  if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i))return;
+  if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i)||i>=anzahl)return;
   clearTimeout(timer);clearInterval(waitIv);ruhe();stopProg();
-  phase='judge';winner=i;$('ctr').hidden=locked.has(1-i);
+  phase='judge';winner=i;$('ctr').hidden=kandidaten().length<2;
   const nm=PN(i);
   cover(nm,'sagt laut den Filmtitel');
   $('jtitle').textContent=nm+' hat gebuzzert';
@@ -401,22 +422,26 @@ function judge(ok){
   $('judge').hidden=true;
   if(ok){score[winner]++;upd();solve(winner)}
   else{
-    locked.add(winner);$('b'+(winner+1)).disabled=true;
-    if(locked.size===2){solve(null)}
-    else{phase='paused';if(plakat()){$('play').textContent='Weiter';$('play').hidden=fertig()}$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${PN(1-winner)} raten`)}
+    locked.add(winner);for(const i of peeked)locked.add(i); // wer den Titel schon kennt, darf nicht mehr raten
+    for(const i of locked)$('b'+(i+1)).disabled=true;
+    const rest=offen();
+    if(!rest.length){solve(null)}
+    else{phase='paused';if(plakat()){$('play').textContent='Weiter';$('play').hidden=fertig()}$('rctl').hidden=false;cover('Falsch!',`Jetzt ${rest.length>1?'dürfen':'darf'} ${liste(rest.map(PN))} raten`)}
   }
 }
-function counter(){ // Gegenvorschlag: beide haben getippt, jetzt auflösen und entscheiden
-  if(phase!=='judge'||peeked||locked.has(1-winner))return;
+function counter(){ // Gegenvorschlag: jemand hat dagegen getippt, jetzt auflösen und entscheiden
+  const k=kandidaten();
+  if(phase!=='judge'||k.length<2)return;
   phase='counter';$('judge').hidden=true;$('rctl').hidden=true;
-  $('cw0').textContent=PN(0);$('cw1').textContent=PN(1);$('cpanel').hidden=false;
+  for(const i of ALLE){$('cw'+i).textContent=PN(i);$('cw'+i).hidden=!k.includes(i)}$('cpanel').hidden=false;
   cover(cur.t,(cur.y?cur.y+' · ':'')+'Wer hatte recht?');
 }
 function decide(w){
   if(phase!=='counter')return;
   $('cpanel').hidden=true;
-  if(w===0||w===1){score[w]++;upd()}
-  solve(w===0||w===1?w:null);
+  const ok=kandidaten().includes(w);
+  if(ok){score[w]++;upd()}
+  solve(ok?w:null);
 }
 function solve(who){
   phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
@@ -427,15 +452,17 @@ function solve(who){
   $('soltitle').textContent=cur.t;$('solyear').textContent=cur.y||'';
   cover(cur.t,cur.y?String(cur.y):'');
   const g=+$('goalsel').value;
-  if(score[0]>=g||score[1]>=g){setTimeout(()=>finish(),1200)}
+  if(score.some(p=>p>=g)){setTimeout(()=>finish(),1200)}
 }
 function finish(){
   try{player.stopVideo()}catch{}spurenAus();
-  const w=PN(score[0]>score[1]?0:1);
+  const w=PN(sieger());
   $('game').hidden=true;$('win').hidden=false;
   $('winby').textContent=`Das ${plakat()?'Plakat':'Trailer'}-Duell präsentiert`;
-  $('wintxt').textContent=w;$('winsub').textContent=`Endstand ${score[0]} : ${score[1]}`;
+  $('wintxt').textContent=w;$('winsub').textContent=endstand();
 }
+const sieger=()=>score.indexOf(Math.max(...score));
+const endstand=()=>anzahl===2?`Endstand ${score[0]} : ${score[1]}`:spieler().sort((a,b)=>score[b]-score[a]).map(i=>`${PN(i)} ${score[i]}`).join(' · ');
 
 function setMode(m){
   mode=m;$('mtitle').textContent=plakat()?'Plakat':'Trailer';
@@ -459,12 +486,12 @@ $('wplakat').hidden=!POOL.plakat.length;
 addEventListener('hashchange',route);
 
 $('go').onclick=()=>{
-  cfg={n1:$('n1').value||'Spieler 1',n2:$('n2').value||'Spieler 2',len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
+  cfg={len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
   if(!POOL[mode].length)return;
   wachAn=true;wachHalten();
   if(!plakat())loadApi();
-  clipLen=+cfg.len;score=[0,0];upd();
-  $('sn1').textContent=$('bn1').textContent=cfg.n1;$('sn2').textContent=$('bn2').textContent=cfg.n2;
+  clipLen=+cfg.len;score=ALLE.map(()=>0);upd();
+  for(const i of ALLE)$('sn'+(i+1)).textContent=$('bn'+(i+1)).textContent=PN(i);
   $('goaltxt').textContent=`Erster bis ${cfg.goal}`;
   $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;
   if(unlocked||plakat())newRound();else{startUnlock();sync()}
@@ -478,29 +505,41 @@ $('show').onclick=()=>solve(null);
 $('skip').onclick=()=>newRound();
 $('next').onclick=()=>newRound();
 $('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
-$('b1').onclick=()=>buzz(0);$('b2').onclick=()=>buzz(1);
-$('ctr').onclick=()=>counter();$('cw0').onclick=()=>decide(0);$('cw1').onclick=()=>decide(1);$('cwn').onclick=()=>decide(null);
+for(const i of ALLE){$('b'+(i+1)).onclick=()=>buzz(i);$('cw'+i).onclick=()=>decide(i)}
+$('ctr').onclick=()=>counter();$('cwn').onclick=()=>decide(null);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
 
 // ---------- Handys als Buzzer (PeerJS, erst nach Klick geladen) ----------
-let peer=null,conns=[null,null],peeked=false;
-const names=()=>[PN(0),PN(1)];
-function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
-  $('game').classList.toggle('handys',conns.every(c=>c&&c.open)); // beide Handys da: Buzzer am Bildschirm unnötig
-  const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
-function state(){return{t:'state',mode,art,choosing:!$('wahl').hidden,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
-  title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
-function sync(){$('game').dataset.phase=phase;if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
+let peer=null,conns=ALLE.map(()=>null);
+const offene=new Set(); // alle verbundenen Handys, auch die ohne gewählten Namen
+const names=()=>spieler().map(PN);
+const da=()=>spieler().map(i=>!!(conns[i]&&conns[i].open));
+function dots(){
+  const an=da();
+  for(const i of ALLE){for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',!!an[i]);$('dn'+(i+1)).textContent=PN(i)+(conns[i]?' verbunden':' wartet')}
+  $('game').classList.toggle('handys',an.every(Boolean)); // alle Handys da: Buzzer am Bildschirm unnötig
+}
+function state(){const gezeigt=(phase==='solved'||phase==='counter')&&cur;
+  return{t:'state',mode,art,choosing:!$('wahl').hidden,names:names(),da:da(),score:score.slice(0,anzahl),phase,locked:[...locked],kandidaten:kandidaten(),winner,inGame:!$('game').hidden,unlocking,
+  title:gezeigt?cur.t:'',year:gezeigt?cur.y:'',over:!$('win').hidden,sieger:sieger(),endstand:endstand()}}
+function sync(){$('game').dataset.phase=phase;if(!peer)return;const m=state();for(const c of offene)if(c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='ping'){try{c.send({t:'pong'})}catch{}return}
-  if(m.t==='hello'&&(m.p===0||m.p===1)){if(conns[m.p]&&conns[m.p]!==c)try{conns[m.p].close()}catch{}conns[m.p]=c;c.p=m.p;dots();sync();return}
-  const i=c.p;if(i!==0&&i!==1)return;
+  if(m.t==='hello'&&spieler().includes(m.p)){
+    const alt=conns[m.p];
+    if(alt&&alt!==c){alt.p=null;try{alt.send({t:'weg'})}catch{}} // Name neu vergeben: das alte Handy wählt neu
+    if(conns[c.p]===c)conns[c.p]=null;
+    conns[m.p]=c;c.p=m.p;dots();sync();return;
+  }
+  const i=c.p;if(!spieler().includes(i))return;
+  // Werten darf jeder außer dem, der gebuzzert hat. m.w: für wen der Tipp gedacht war, falls inzwischen jemand anderes dran ist
+  const wertet=phase==='judge'&&i!==winner&&(m.w===undefined||m.w===winner);
   if(m.t==='buzz')buzz(i);
-  else if(m.t==='judge'&&phase==='judge'){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open)){if(!m.ok&&peeked)locked.add(other);judge(!!m.ok)}}
-  else if(m.t==='counter'&&phase==='judge'&&i===1-winner)counter();
-  else if(m.t==='decide'&&phase==='counter')decide(m.w);
-  else if(m.t==='peek'&&phase==='judge'&&cur){const other=1-winner;if(i===other||!(conns[other]&&conns[other].open))peeked=true;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}}
+  else if(m.t==='judge'){if(wertet)judge(!!m.ok)}
+  else if(m.t==='counter'){if(wertet&&kandidaten().includes(i))counter()}
+  else if(m.t==='decide'){if(phase==='counter')decide(m.w)}
+  else if(m.t==='peek'){if(wertet&&cur){peeked.add(i);$('ctr').hidden=kandidaten().length<2;try{c.send({t:'peek',title:cur.t,year:cur.y||''})}catch{}sync()}}
   else if(m.t==='cmd'){
     if(unlocking)return;
     if(!$('wahl').hidden)return;
@@ -522,7 +561,7 @@ function startPeer(){
     const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
     $('qrurl').textContent=url;$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
   });
-  peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{for(const i of [0,1])if(conns[i]===c)conns[i]=null;dots()});c.on('open',()=>c.send(state()))});
+  peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});c.on('open',()=>{offene.add(c);c.send(state())})});
   peer.on('disconnected',()=>setTimeout(peerWach,1000));
   peer.on('error',e=>{$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
   $('phoneoff').hidden=true;$('phonebox').hidden=false;dots();
@@ -540,14 +579,21 @@ $('phoneon').onclick=()=>{
   if(window.Peer){startPeer();return}
   const sc=document.createElement('script');sc.src='lib/peerjs-1.5.5.min.js';sc.onload=startPeer;document.body.appendChild(sc);
 };
-$('n1').addEventListener('input',()=>{dots();sync()});$('n2').addEventListener('input',()=>{dots();sync()});
+for(const i of ALLE)$('n'+(i+1)).addEventListener('input',()=>{dots();sync()});
+$('anzahl').onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  setAnzahl(+e.target.textContent);
+  for(const i of ALLE)if(i>=anzahl&&conns[i]){conns[i].p=null;conns[i]=null} // Handy überzähliger Spieler wählt neu
+  dots();sync();
+};
 {const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
 newRound=w(newRound);counter=w(counter);decide=w(decide);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
 route();
 document.addEventListener('keydown',e=>{
   if($('game').hidden||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
-  if(k==='a')buzz(0);else if(k==='l')buzz(1);
+  const i=k.length===1?TASTEN[anzahl].indexOf(k):-1;
+  if(i>=0)buzz(i);
   else if(k===' '){e.preventDefault();phase==='solved'?newRound():$('play').click()}
 });
 }

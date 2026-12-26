@@ -7,7 +7,7 @@
 
 :root{
   --wall:#121012;--paper:#8e1c17;--paper-dk:#5e110e;--cream:#f2e7d0;--cream-dim:#d9c9a8;
-  --ink:#f2e7d0;--mut:#a79f95;--gold:#e8b44d;--p1:#c8432e;--p2:#3f7d9e;--ok:#5c9a68;--bad:#7f2a22;
+  --ink:#f2e7d0;--mut:#a79f95;--gold:#e8b44d;--p1:#c8432e;--p2:#3f7d9e;--p3:#a8741a;--p4:#7a5a9c;--ok:#5c9a68;--bad:#7f2a22;
   --cond:'League Gothic','Arial Narrow',Impact,sans-serif;--serif:'Playfair Display',Georgia,serif;--sans:'Source Sans 3',system-ui,sans-serif;
   --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
@@ -209,3 +209,50 @@ button:disabled{opacity:.3;cursor:default}
   .trailer .ctl button{font-size:20px;padding:6px 12px 4px;min-height:40px}
 }
 @media(max-width:700px){#game.plakat.handys{grid-template-rows:auto minmax(0,1fr) 166px}}
+
+/* ---------- Spielerzahl ---------- */
+.anzahl{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:14px;font-family:var(--cond);font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:var(--cream-dim)}
+.anzahl button{width:46px;padding:6px 0 4px;border-color:#f2e7d055}
+.anzahl button[aria-pressed=true]{background:var(--cream);border-color:var(--cream);color:var(--paper-dk)}
+.anzahl span{margin-left:6px}
+.cast{flex-wrap:wrap;row-gap:10px}
+@media(min-width:561px){.cast.drei{gap:clamp(12px,3vw,28px)}.cast.drei input{width:29%}}
+.dz{display:block}
+.bn{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
+.buzz button{padding-left:8px;padding-right:8px}
+
+/* 3 und 4 Spieler: alle Punktestände nebeneinander, Beenden rechts */
+.viele .marquee{grid-template-columns:repeat(var(--n),minmax(0,1fr)) auto}
+.viele .goal{order:9}
+.viele .pl{gap:10px}
+.viele .pl .n{font-size:clamp(20px,2.4vw,30px)}
+.viele .buzz{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.viele .buzz button{font-size:clamp(20px,3.2vw,40px)}
+.viele .ctl button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .viele .marquee{gap:6px}
+  .viele .pl{flex-direction:column;align-items:flex-start;gap:2px}
+  .viele .pl .s{font-size:40px}
+  .viele .pl .n{font-size:16px;letter-spacing:.03em;max-width:100%}
+  .viele .pl .dot{margin-right:4px}
+  .viele #goaltxt{display:none}
+}
+@media(max-aspect-ratio:6/5){#game.plakat.viele.handys{grid-template-rows:auto minmax(0,1fr) 150px}}
+@media(max-aspect-ratio:6/5) and (max-width:700px){#game.plakat.viele.handys{grid-template-rows:auto minmax(0,1fr) 190px}}
+/* Plakat im Querformat: Spieler 1 und 2 links, 3 und 4 rechts */
+@media(min-aspect-ratio:6/5){
+  #game.plakat.viele{grid-template-rows:auto auto minmax(0,1fr) auto auto;row-gap:6px}
+  .plakat.viele .screen{grid-row:1/6}
+  .plakat.viele .pl{grid-column:1;flex-direction:row;align-items:center}
+  .plakat.viele #pl2{grid-row:2}
+  .plakat.viele #pl3,.plakat.viele #pl4{grid-column:3}
+  .plakat.viele #pl4{grid-row:2}
+  .plakat.viele .goal,.plakat.viele #rctl,.plakat.viele .reveal{grid-row:3}
+  .plakat.viele .pl .s{font-size:clamp(40px,8vh,80px)}
+  .plakat.viele .buzz button{min-height:clamp(44px,11vh,92px)}
+  .plakat.viele #b1{grid-row:4}
+  .plakat.viele #b2{grid-column:1;grid-row:5}
+  .plakat.viele #b3{grid-column:3;grid-row:4}
+  .plakat.viele #b4{grid-column:3;grid-row:5}
+}
+@media(min-aspect-ratio:6/5) and (max-height:560px){.plakat.viele .buzz small{display:none}.plakat.viele .ctl button{font-size:19px;padding:6px 10px 4px;min-height:40px}}
