@@ -170,7 +170,7 @@ function spurSprung(sp,d){
   sp.bereit=false;sp.seit=performance.now();sp.p.seekTo(sp.start,true);sp.p.playVideo();
 }
 function spurPflege(sp){
-  if(!sp||(sp===akt&&(phase==='playing'||phase==='solved'||sp.wiederholt)))return;
+  if(!sp||(sp===akt&&(phase==='playing'||phase==='solved'||clipStart!=null)))return; // ab dem ersten Zeigen bleibt der Trailer genau dort stehen
   let st,d,t,url;try{st=sp.p.getPlayerState();d=sp.p.getDuration();t=sp.p.getCurrentTime();url=sp.p.getVideoUrl()}catch{return}
   if(!sp.bereit&&performance.now()-sp.seit>15000){spurLaden(sp);return} // hängt: nächsten Trailer nehmen
   if(!url||!url.includes(sp.vid)||!(d>0))return; // noch das vorige Video
@@ -184,12 +184,13 @@ function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere l
   if(!ready){cur=null;return}
   const frei=akt?akt.p:player2;
   if(folge){akt=folge;folge=null;cur=akt.film}else{akt={p:player};spurFilm(akt)}
-  akt.wiederholt=false;player=akt.p;vid=akt.vid;
+  player=akt.p;vid=akt.vid;
   const el=player.getIframe();for(const id of ['yt','yt2'])$(id).style.zIndex=$(id)===el?1:0;
   folge=spurStarten(frei===akt.p?(akt.p===player2?player1:player2):frei);
 }
 function spurenAus(){for(const sp of [akt,folge])if(sp)try{sp.p.stopVideo()}catch{}akt=folge=null}
-const ruhe=()=>{try{TOUCH||plakat()?player.pauseVideo():player.mute()}catch{}}; // am PC verdeckt weiterlaufen lassen
+// Anhalten, damit „+3 Sekunden“ genau hier weitergeht. Nur ein noch nicht gezeigter Trailer läuft am PC verdeckt weiter.
+const ruhe=()=>{try{TOUCH||plakat()||clipStart!=null?player.pauseVideo():player.mute()}catch{}};
 
 let apiLoaded=false;
 function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
@@ -224,7 +225,7 @@ function loadNext(){
 }
 function onErr(){ // Video nicht einbettbar oder gelöscht: nächsten Trailer probieren
   if(unlocking){startUnlock();return}
-  if(!TOUCH){if(akt&&phase==='loading'){akt.wiederholt=false;spurLaden(akt);play()}return}
+  if(!TOUCH){if(akt&&phase==='loading'){spurLaden(akt);play()}return}
   if(cur){cover('Moment…','Trailer nicht verfügbar, nehme einen anderen');loadNext();if(phase==='loading')setTimeout(()=>play(true),600)}
 }
 function play(fresh){
@@ -236,8 +237,8 @@ function play(fresh){
     waitFor(()=>akt.bereit&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
     return;
   }
-  akt.wiederholt=true;player.mute();player.seekTo(clipStart,true);player.playVideo();
-  waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>{akt.wiederholt=false;run(clipLen*1000)});
+  player.mute();player.seekTo(clipStart,true);player.playVideo();
+  waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
 }
 function run(ms){
   if(!TOUCH){player.unMute();player.setVolume(100)}uncover();phase='playing';startProg(ms);
@@ -246,8 +247,8 @@ function run(ms){
 function more(){ // 3 Sekunden direkt weiterspielen
   if(plakat()){sharper();return}
   if(!cur||phase==='playing')return;
+  if(!TOUCH&&clipStart==null){play(true);return}
   phase='loading';
-  if(!TOUCH){waitFor(()=>akt.bereit&&player.getPlayerState()===1,()=>run(3000));return}
   player.playVideo();
   waitFor(()=>player.getPlayerState()===1,()=>run(3000));
 }
@@ -377,7 +378,7 @@ function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0
 
 function buzz(i){
   if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i))return;
-  clearTimeout(timer);clearInterval(waitIv);ruhe();stopProg();if(akt)akt.wiederholt=false;
+  clearTimeout(timer);clearInterval(waitIv);ruhe();stopProg();
   phase='judge';winner=i;$('ctr').hidden=locked.has(1-i);
   const nm=PN(i);
   cover(nm,'sagt laut den Filmtitel');
