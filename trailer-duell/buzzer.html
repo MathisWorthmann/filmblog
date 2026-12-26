@@ -16,9 +16,17 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 .view p{font-family:var(--serif);font-style:italic;color:var(--cream-dim);font-size:19px;margin:14px auto;max-width:28ch}
 .view p.small{font-family:var(--sans);font-style:normal;font-size:13px;max-width:40ch}
 .pick{display:grid;gap:12px;margin-top:18px}
-.pick button{min-height:84px;font-size:38px;border:0;color:#fff}
+.pick button{min-height:84px;font-size:38px;border:0;color:#fff;overflow-wrap:anywhere}
+.pick button small{display:block;font-family:var(--sans);font-size:13px;text-transform:none;letter-spacing:0;margin-top:4px}
 .head{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:22px}
-.head b{font-weight:400;font-size:38px;color:var(--gold);margin-left:6px}
+.head span{display:flex;align-items:baseline;gap:6px}
+.head span:last-child{flex-direction:row-reverse}
+.head b{font-weight:400;font-size:38px;color:var(--gold)}
+.head i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head.viele{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.head.viele span{flex-direction:column-reverse;align-items:center;gap:2px;font-size:18px;line-height:1.1;border-bottom:4px solid var(--f);padding-bottom:4px}
+.head.viele i{max-width:100%}
+.head.viele b{line-height:.9}
 #status{font-family:var(--cond);text-transform:uppercase;text-align:center;font-size:44px;line-height:.95;margin:18px 0 6px;min-height:2em;display:flex;align-items:center;justify-content:center}
 #sub.peek{font-family:var(--cond);font-style:normal;text-transform:uppercase;font-size:34px;line-height:1;color:var(--gold)}
 #sub{text-align:center;font-family:var(--serif);font-style:italic;color:var(--cream-dim);min-height:1.5em;margin:0 0 12px}
@@ -26,6 +34,8 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 #big:disabled{opacity:1;filter:grayscale(.8) brightness(.55)}
 #big.hot{filter:brightness(1.25)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:10px}
+.row.viele{grid-template-columns:1fr 1fr}
+.row button{overflow-wrap:anywhere}
 .row button{font-size:21px;padding:8px 6px 6px;color:var(--cream)}
 .row button.gold{color:var(--paper-dk)}
 </style>
@@ -41,14 +51,11 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 
 <div class="view center" id="pickv" hidden>
   <h1 class="mini" style="font-size:60px">Wer bist du?</h1>
-  <div class="pick">
-    <button id="p0" style="background:var(--p1)"></button>
-    <button id="p1" style="background:var(--p2)"></button>
-  </div>
+  <div class="pick" id="pick"></div>
 </div>
 
 <div class="view" id="pad" hidden>
-  <div class="head"><span><span id="hn0"></span><b id="hs0">0</b></span><span><b id="hs1" style="margin:0 6px 0 0">0</b><span id="hn1"></span></span></div>
+  <div class="head" id="head"></div>
   <div id="status"></div>
   <div id="sub"></div>
   <button id="big">Buzz</button>
@@ -92,7 +99,8 @@ function connect(){
       if(id!==run||!m)return;
       if(m.t==='pong'){clearTimeout(pongT);return}
       if(m.t==='peek'){peek=m;render();return}
-      if(m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me==null){$('p0').textContent=m.names[0];$('p1').textContent=m.names[1];show('pickv')}else render()}
+      if(m.t==='weg'){me=null;peek=null;wahl();return} // jemand anderes hat diesen Namen übernommen
+      if(m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me!=null&&me>=m.names.length)me=null;if(me==null)wahl();else render()}
     });
     c.on('close',()=>weg('Verbindung verloren.'));
   });
@@ -107,7 +115,17 @@ function pruefen(){
   try{conn.send({t:'ping'})}catch{connect()}
 }
 function pick(p){me=p;conn.send({t:'hello',p});show('pad');wake();render()}
-$('p0').onclick=()=>pick(0);$('p1').onclick=()=>pick(1);
+let gezeigt='';
+function wahl(){ // Namen zur Auswahl, schon belegte sind markiert
+  if(!st)return;
+  show('pickv');
+  const neu=JSON.stringify([st.names,st.da]);if(neu===gezeigt)return; // nur bei Änderungen neu aufbauen, sonst geht ein Tippen verloren
+  gezeigt=neu;
+  $('pick').replaceChildren(...st.names.map((n,i)=>{
+    const b=document.createElement('button');b.id='p'+i;b.textContent=n;b.style.background=`var(--p${i+1})`;b.onclick=()=>pick(i);
+    if(st.da[i]){const k=document.createElement('small');k.textContent='schon verbunden';b.append(k)}
+    return b}));
+}
 
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(me!=null)wake();pruefen()}});
@@ -117,19 +135,22 @@ const cmd=c=>send({t:'cmd',c});
 function btn(label,c,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=()=>cmd(c);return b}
 
 $('big').addEventListener('pointerdown',e=>{e.preventDefault();if($('big').disabled)return;send({t:'buzz'});try{navigator.vibrate&&navigator.vibrate(60)}catch{}$('big').classList.add('hot');setTimeout(()=>$('big').classList.remove('hot'),150)});
-$('jp').onclick=()=>send({t:'peek'});$('jc').onclick=()=>send({t:'counter'});$('jy').onclick=()=>send({t:'judge',ok:true});$('jn').onclick=()=>send({t:'judge',ok:false});
+$('jp').onclick=()=>send({t:'peek',w:st.winner});$('jc').onclick=()=>send({t:'counter',w:st.winner});$('jy').onclick=()=>send({t:'judge',ok:true,w:st.winner});$('jn').onclick=()=>send({t:'judge',ok:false,w:st.winner});
 
 function render(){
   if(!st||me==null)return;
-  const n=st.names,other=1-me;
-  for(const i of [0,1]){$('hn'+i).textContent=n[i];$('hs'+i).textContent=st.score[i]}
-  document.body.style.setProperty('--c',me===0?'var(--p1)':'var(--p2)');
+  const n=st.names,viele=n.length>2,rest=n.map((_,i)=>i).filter(i=>!st.locked.includes(i));
+  $('head').classList.toggle('viele',viele);
+  $('head').replaceChildren(...n.map((name,i)=>{
+    const z=document.createElement('span'),a=document.createElement('i'),b=document.createElement('b');
+    z.style.setProperty('--f',`var(--p${i+1})`);a.textContent=name;b.textContent=st.score[i];z.append(a,b);return z}));
+  document.body.style.setProperty('--c',`var(--p${me+1})`);
   $('big').textContent=n[me];
-  const row=$('ctlrow');row.replaceChildren();$('judgerow').hidden=true;$('peekrow').hidden=true;$('sub').classList.remove('peek');
+  const row=$('ctlrow');row.replaceChildren();row.classList.remove('viele');$('judgerow').hidden=true;$('peekrow').hidden=true;$('sub').classList.remove('peek');
   const pl=st.mode==='plakat';
   let s='',sub='',live=false;
   if(!verbunden){s='Verbinde neu…'}
-  else if(st.over){s=(st.score[0]>st.score[1]?n[0]:n[1])+' gewinnt';sub=`Endstand ${st.score[0]} : ${st.score[1]}`;row.append(btn('Neue Vorstellung','start','gold'))}
+  else if(st.over){s=n[st.sieger]+' gewinnt';sub=st.endstand;row.append(btn('Neue Vorstellung','start','gold'))}
   else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
   else if(st.choosing){s='Gleich geht’s los';sub='Am Fernseher ein Quiz auswählen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
@@ -137,17 +158,18 @@ function render(){
   else if(st.phase==='judge'){
     if(st.winner===me){s='Sag den Titel!';sub='Laut und deutlich'}
     else{s=n[st.winner]+' hat gebuzzert';$('judgerow').hidden=false;
-      if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek');$('status').textContent='';s=n[st.winner]+' hat gebuzzert · Falsch beendet die Runde'}
-      else{sub='Stimmt der Titel?';$('peekrow').hidden=false;$('jc').hidden=st.locked.includes(me)}}
+      if(peek){sub=peek.title+(peek.year?' ('+peek.year+')':'');$('sub').classList.add('peek');s=n[st.winner]+' hat gebuzzert'+(st.locked.includes(me)?'':viele?' · Du rätst diese Runde nicht mehr mit':' · Falsch beendet die Runde')}
+      else{sub='Stimmt der Titel?';$('peekrow').hidden=false;$('jc').hidden=!st.kandidaten.includes(me)}}
   }
   else if(st.phase==='counter'){s=st.title;sub=(st.year?st.year+' · ':'')+'Wer hatte recht?';
     const d=(label,w,cls)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=()=>send({t:'decide',w});return b};
-    row.append(d(n[0],0,'ok'),d(n[1],1,'ok'),d('Keiner',null,'bad'))}
+    row.classList.toggle('viele',st.kandidaten.length>2);
+    row.append(...st.kandidaten.map(i=>d(n[i],i,'ok')),d('Keiner',null,'bad'))}
   else if(st.phase==='solved'){s=st.title;sub=st.year?String(st.year):'';row.append(btn('Nächster Film','next','gold'))}
   else{
     const locked=st.locked.includes(me);
     live=!locked;s=locked?'Gesperrt':(st.phase==='paused'?'Und?':'Läuft…');
-    sub=locked?`Jetzt darf ${n[other]} raten`:'';
+    sub=!locked?'':rest.length===1?`Jetzt darf ${n[rest[0]]} raten`:'Jetzt sind die anderen dran';
     if(pl){if(st.phase==='paused')row.append(btn('Weiter','play'),btn('Auflösen','show'));else if(st.phase==='playing')row.append(btn(st.art==='zoom'?'Weiter raus':'Schärfer','more'))}
     else if(st.phase==='paused')row.append(btn('Nochmal','play'),btn('+3 Sek.','more'),btn('Auflösen','show'));
   }
