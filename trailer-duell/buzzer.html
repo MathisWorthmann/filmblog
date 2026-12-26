@@ -148,7 +148,7 @@ function render(){
     const locked=st.locked.includes(me);
     live=!locked;s=locked?'Gesperrt':(st.phase==='paused'?'Und?':'Läuft…');
     sub=locked?`Jetzt darf ${n[other]} raten`:'';
-    if(pl){if(st.phase==='paused')row.append(btn('Weiter','play'),btn('Auflösen','show'));else if(st.phase==='playing')row.append(btn('Schärfer','more'))}
+    if(pl){if(st.phase==='paused')row.append(btn('Weiter','play'),btn('Auflösen','show'));else if(st.phase==='playing')row.append(btn(st.art==='zoom'?'Weiter raus':'Schärfer','more'))}
     else if(st.phase==='paused')row.append(btn('Nochmal','play'),btn('+3 Sek.','more'),btn('Auflösen','show'));
   }
   $('status').textContent=s;$('sub').textContent=sub;$('big').disabled=!live;
