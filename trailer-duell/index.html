@@ -14,7 +14,7 @@
   <h1 class="wtitle">Welches Quiz?</h1>
   <div class="wahl">
     <a class="poster" href="#trailer"><span class="ptitle">Trailer<span>Duell</span></span><span class="tagline">Kurzer Schnipsel, welcher Film?</span></a>
-    <a class="poster blau" href="#plakate" id="wplakat"><span class="ptitle">Plakat<span>Duell</span></span><span class="tagline">Erst Pixel, dann Plakat</span></a>
+    <a class="poster blau" href="#plakate" id="wplakat"><span class="ptitle">Plakat<span>Duell</span></span><span class="tagline">Verpixelt oder gezoomt</span></a>
   </div>
   <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
 </section>
@@ -27,7 +27,9 @@
     </div>
     <h1 class="ptitle"><span id="mtitle">Trailer</span><span>Duell</span></h1>
     <div class="opts">
-      <div data-mode="plakat" hidden><label for="dur">Scharf nach</label>
+      <div data-mode="plakat" hidden><label for="art">Variante</label>
+        <select id="art"><option value="pixel" selected>Verpixelt</option><option value="zoom">Gezoomt</option><option value="mix">Gemischt</option></select></div>
+      <div data-mode="plakat" hidden><label for="dur">Ganz zu sehen nach</label>
         <select id="dur"><option value="20">20 Sek.</option><option value="40" selected>40 Sek.</option><option value="60">60 Sek.</option><option value="90">90 Sek.</option></select></div>
       <div data-mode="trailer"><label for="len">Schnipsel</label>
         <select id="len"><option value="2">2 Sek.</option><option value="3">3 Sek.</option><option value="5" selected>5 Sek.</option><option value="8">8 Sek.</option></select></div>
@@ -185,28 +187,45 @@ function play(fresh){
   waitFor(()=>player.getDuration()>0,()=>{
     const d=player.getDuration();
     if(clipStart==null||fresh===true){
-      clipStart=$('pos').value==='start'?3:Math.max(5,d*(0.12+Math.random()*0.6));
+      clipStart=$('pos').value==='start'?VORLAUF:Math.max(VORLAUF,d*(0.12+Math.random()*0.6));
       if(clipStart+clipLen>d-8)clipStart=Math.max(0,d*0.3);
     }
-    player.seekTo(clipStart,true);
-    waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
+    vorlauf(clipStart,()=>run(clipLen*1000));
   });
+}
+// YouTubes Player blendet nach jedem Start und Sprung einige Sekunden lang einen Pause-Knopf in der Bildmitte ein,
+// abschalten lässt er sich nicht. Deshalb läuft der Trailer erst stumm und verdeckt an, mit Countdown davor.
+const VORLAUF=5.5;
+function vorlauf(ziel,fn){
+  const von=Math.max(0,ziel-VORLAUF);let seit=0,da=false;
+  player.mute();player.seekTo(von,true);player.playVideo();
+  waitFor(()=>{
+    const t=player.getCurrentTime();
+    if(!da&&Math.abs(t-von)<1.5)da=true; // Sprung ist angekommen
+    if(!da||player.getPlayerState()!==1){seit=0;return false} // nach dem Puffern beginnt die Wartezeit neu
+    if(!seit)seit=performance.now();
+    const rest=Math.max(ziel-t,VORLAUF-.3-(performance.now()-seit)/1000);
+    cover(String(Math.min(5,Math.max(1,Math.ceil(rest)))),'');
+    return rest<=.05;
+  },fn,250);
 }
 function run(ms){
   if(!TOUCH){player.unMute();player.setVolume(100)}uncover();phase='playing';startProg(ms);
-  timer=setTimeout(()=>{player.pauseVideo();phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');sync()},ms);
+  timer=setTimeout(()=>{phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');player.pauseVideo();sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
   if(plakat()){sharper();return}
   if(!cur||phase==='playing')return;
-  phase='loading';if(!TOUCH)player.mute();player.playVideo();
+  phase='loading';
+  if(!TOUCH){vorlauf(player.getCurrentTime(),()=>run(3000));return}
+  player.playVideo();
   waitFor(()=>player.getPlayerState()===1,()=>run(3000));
 }
 let waitIv=null;
-function waitFor(cond,fn,tries=0){
+function waitFor(cond,fn,max=120){
   clearInterval(waitIv);let n=0;
   waitIv=setInterval(()=>{n++;let ok=false;try{ok=cond()}catch{}
-    if(ok){clearInterval(waitIv);fn()}else if(n>120){clearInterval(waitIv);onErr()}},100);
+    if(ok){clearInterval(waitIv);fn()}else if(n>max){clearInterval(waitIv);onErr()}},100);
 }
 // Touch-Geräte: nie stumm schalten (iOS pausiert sonst beim Wiederanschalten), direkt an der Startstelle laden
 function playTouch(fresh){
@@ -236,22 +255,61 @@ function onState(e){
     $('screen').classList.remove('unlock');$('unlockmsg').hidden=true;newRound();
   }
 }
-// ---------- Plakat-Modus: grobe Pixel, die in Stufen feiner werden ----------
+// ---------- Plakat-Modus: grobe Pixel, die in Stufen feiner werden, oder Zoom aus einem zufälligen Ausschnitt ----------
 const STEPS=[4,6,8,11,15,20,27,36,48,64,90,130]; // Pixelspalten je Stufe, danach das scharfe Plakat
 let img=null,step=0,fails=0;
+let art='pixel',zoomP=0,zoomT=0,raf=0,fx=.5,fy=.5; // zoomP: 0 = Ausschnitt, 1 = ganzes Plakat
+const ZOOM0=.11; // Breite des ersten Ausschnitts im Verhältnis zum Plakat
+const fertig=()=>art==='zoom'?zoomP>=1:step>=STEPS.length;
 const cv=$('plakat'),cx=cv.getContext('2d');
 function loadPoster(){
-  step=0;cx.clearRect(0,0,cv.width,cv.height);
-  const im=new Image();img=im;im.referrerPolicy='no-referrer';
-  im.onload=()=>{if(im!==img)return;fails=0;cv.width=im.naturalWidth;cv.height=im.naturalHeight;if(phase==='loading')reveal()};
+  step=0;zoomP=0;cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);
+  const wahl=$('art').value;art=wahl==='mix'?(Math.random()<.5?'pixel':'zoom'):wahl;
+  $('more').textContent=art==='zoom'?'Weiter raus':'Schärfer';
+  const im=new Image();img=im;im.referrerPolicy='no-referrer';im.crossOrigin='anonymous';
+  im.onload=()=>{if(im!==img)return;fails=0;const b=Math.min(1200,im.naturalWidth);cv.width=b;cv.height=Math.round(b*im.naturalHeight/im.naturalWidth);if(art==='zoom')ausschnitt();if(phase==='loading')reveal()};
   im.onerror=()=>{if(im!==img)return;
     if(++fails>=5){fails=0;img=null;phase='idle';cover('Keine Verbindung','Die Plakate lassen sich gerade nicht laden');sync();return}
     const go=phase==='loading';seen.add(cur.id);newRound();if(go)playPoster()};
-  im.src='https://image.tmdb.org/t/p/w780'+cur.p;
+  im.src='https://image.tmdb.org/t/p/'+(art==='zoom'?'original':'w780')+cur.p; // Zoom braucht die volle Auflösung
 }
 const loaded=()=>!!img&&img.complete&&img.naturalWidth>0;
+// Startausschnitt: aus zufälligen Stellen eine nehmen, die nicht nur einfarbige Fläche ist
+function ausschnitt(){
+  const orte=Array.from({length:12},()=>[Math.random(),Math.random()]);
+  let gut=orte;
+  try{
+    const c=document.createElement('canvas'),n=16;c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});
+    const w=img.naturalWidth*ZOOM0,h=img.naturalHeight*ZOOM0;
+    const streuung=([a,b])=>{
+      x.drawImage(img,a*(img.naturalWidth-w),b*(img.naturalHeight-h),w,h,0,0,n,n);
+      const d=x.getImageData(0,0,n,n).data;let s=0,q=0;
+      for(let i=0;i<d.length;i+=4){const l=d[i]*.3+d[i+1]*.6+d[i+2]*.1;s+=l;q+=l*l}
+      const m=n*n;return Math.sqrt(Math.max(0,q/m-(s/m)**2));
+    };
+    gut=orte.filter(o=>streuung(o)>18);if(!gut.length)gut=[orte.map(o=>[streuung(o),o]).sort((a,b)=>b[0]-a[0])[0][1]];
+  }catch{}
+  [fx,fy]=gut[0];
+}
+function drawZoom(){
+  const f=ZOOM0**(1-Math.min(1,zoomP)),W=img.naturalWidth,H=img.naturalHeight;
+  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+  cx.drawImage(img,fx*W*(1-f),fy*H*(1-f),W*f,H*f,0,0,cv.width,cv.height);
+}
+function zoomLauf(){
+  cancelAnimationFrame(raf);zoomT=performance.now();
+  startProg(+$('dur').value*1000*(1-zoomP));
+  const bild=t=>{
+    if(phase!=='playing'||art!=='zoom')return;
+    zoomP=Math.min(1,zoomP+Math.min(100,Math.max(0,t-zoomT))/(+$('dur').value*1000));zoomT=Math.max(zoomT,t);drawZoom();
+    if(zoomP>=1){phase='paused';stopProg();cover('Und?','Buzzern oder Auflösen');sync();return}
+    raf=requestAnimationFrame(bild);
+  };
+  drawZoom();raf=requestAnimationFrame(bild);
+}
 function draw(){
   if(!loaded())return;
+  if(art==='zoom'){drawZoom();return}
   const W=cv.width,H=cv.height,cols=STEPS[step];
   if(!cols){cx.imageSmoothingEnabled=true;cx.drawImage(img,0,0,W,H);return}
   // Schrittweise halbieren, damit jeder Pixelblock die Durchschnittsfarbe seiner Fläche bekommt
@@ -273,14 +331,15 @@ function playPoster(){
 }
 function reveal(){phase='playing';$('play').hidden=true;cover('Welcher Film?');tick();sync()}
 function tick(){
+  if(art==='zoom'){zoomLauf();return}
   clearTimeout(timer);draw();
   if(step>=STEPS.length){phase='paused';stopProg();cover('Und?','Buzzern oder Auflösen');sync();return}
   const ms=+$('dur').value*1000/STEPS.length;
   startProg(ms);timer=setTimeout(()=>{step++;tick()},ms);
 }
 function sharper(){ // eine Stufe überspringen
-  if(!cur||!loaded()||(phase!=='playing'&&phase!=='paused')||step>=STEPS.length)return;
-  step++;if(phase==='playing')tick();else draw();
+  if(!cur||!loaded()||(phase!=='playing'&&phase!=='paused')||fertig())return;
+  if(art==='zoom')zoomP=Math.min(1,zoomP+1/12);else step++;if(phase==='playing')tick();else draw();
 }
 let progT=null;
 function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width='0';requestAnimationFrame(()=>{p.style.transition=`width ${ms}ms linear`;p.style.width='100%'})}
@@ -301,7 +360,7 @@ function judge(ok){
   else{
     locked.add(winner);$('b'+(winner+1)).disabled=true;
     if(locked.size===2){solve(null)}
-    else{phase='paused';if(plakat()){$('play').textContent='Weiter';$('play').hidden=step>=STEPS.length}$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${PN(1-winner)} raten`)}
+    else{phase='paused';if(plakat()){$('play').textContent='Weiter';$('play').hidden=fertig()}$('rctl').hidden=false;cover('Falsch!',`Jetzt darf ${PN(1-winner)} raten`)}
   }
 }
 function counter(){ // Gegenvorschlag: beide haben getippt, jetzt auflösen und entscheiden
@@ -318,7 +377,7 @@ function decide(w){
 }
 function solve(who){
   phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
-  if(plakat()){step=STEPS.length;draw()}
+  if(plakat()){step=STEPS.length;zoomP=1;draw()}
   seen.add(cur.id);store.set('tq_seen',[...seen]);
   $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=false;
   $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${PN(who)}`;
@@ -339,7 +398,6 @@ function setMode(m){
   mode=m;$('mtitle').textContent=plakat()?'Plakat':'Trailer';
   for(const e of document.querySelectorAll('[data-mode]'))e.hidden=e.dataset.mode!==m;
   $('more').textContent=plakat()?'Schärfer':'+3 Sekunden';
-  document.querySelector('.opts').classList.toggle('two',plakat());
   for(const e of document.querySelectorAll('#start .poster,#win .poster'))e.classList.toggle('blau',plakat());
   $('game').classList.toggle('plakat',plakat());$('yt').hidden=plakat();cv.hidden=!plakat();
 }
@@ -387,7 +445,7 @@ const names=()=>[PN(0),PN(1)];
 function dots(){for(const i of [0,1]){const on=!!(conns[i]&&conns[i].open);for(const d of ['d','g'])$(d+(i+1)).classList.toggle('on',on)}
   $('game').classList.toggle('handys',conns.every(c=>c&&c.open)); // beide Handys da: Buzzer am Bildschirm unnötig
   const n=names();$('dn1').textContent=n[0]+(conns[0]?' verbunden':' wartet');$('dn2').textContent=n[1]+(conns[1]?' verbunden':' wartet')}
-function state(){return{t:'state',mode,choosing:!$('wahl').hidden,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
+function state(){return{t:'state',mode,art,choosing:!$('wahl').hidden,names:names(),score,phase,locked:[...locked],winner,inGame:!$('game').hidden,unlocking,
   title:(phase==='solved'||phase==='counter')&&cur?cur.t:'',year:(phase==='solved'||phase==='counter')&&cur?cur.y:'',over:!$('win').hidden}}
 function sync(){$('game').dataset.phase=phase;if(!peer)return;const m=state();for(const c of conns)if(c&&c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
