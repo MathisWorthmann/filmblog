@@ -1,0 +1,45 @@
+/* Filmquiz auf dem Fernseher (?tv): lesbar vom Sofa, alles ohne Scrollen, deutlicher Rahmen für die Fernbedienung */
+.tv body{font-size:22px;cursor:none;overflow:hidden}
+.tv button{font-size:30px;min-height:58px;padding:10px 26px 7px}
+.tv button.quiet{font-size:24px}
+.tv .small,.tv .billing .small{font-size:17px}
+.tv :focus{outline:5px solid var(--gold)!important;outline-offset:5px!important}
+.tv .foot{display:none}
+
+/* Auswahl */
+.tv #wahl{height:100vh;display:flex;flex-direction:column;justify-content:center}
+.tv .wtitle{margin:0;font-size:76px}
+.tv .wahl{gap:70px;padding:40px 20px 0}
+.tv .wahl .poster{transition:none}
+.tv .wahl .poster:hover{transform:none}
+.tv .wahl .poster:focus{transform:scale(1.05)}
+
+/* Start: Plakat links, Handys rechts */
+.tv #start:not([hidden]){height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center;padding:30px 60px}
+.tv #start .poster{max-width:none;margin:0;padding:30px 50px 24px}
+.tv #start .ptitle{font-size:190px}
+.tv .cast input:focus{outline-offset:0!important}
+.tv .cast input:not(:read-only){background:#0005}
+.tv .opts{margin-top:24px}
+.tv .opts label{font-size:17px}
+.tv .opts select{font-size:36px}
+.tv .aushang{max-width:none;margin:0;padding:30px;flex-direction:column;align-items:flex-start;gap:18px}
+.tv .aushang h2{font-size:42px}
+.tv .aushang #phonebox{flex-basis:auto}
+.tv .phones{grid-template-columns:1fr;gap:18px}
+.tv #qr svg{width:340px;height:340px}
+.tv #qrurl{display:none}
+.tv .dot{width:14px;height:14px}
+
+/* Spiel */
+.tv #game.trailer{padding:18px 40px}
+.tv #game.plakat{--rand:22px}
+.tv .goal{font-size:24px}
+.tv .plakat #rctl button{font-size:28px}
+.tv .buzz small{display:none}
+.tv .handys .buzz{display:none}
+.tv .trailer.handys{--unten:96px}
+.tv .trailer .reveal .big,.tv .trailer #solyear{display:none} /* Titel, Jahr und Name stehen schon groß im Bild */
+.tv #win .poster{margin-top:90px}
+
+.tvhinweis{position:fixed;z-index:20;left:50%;bottom:50px;transform:translateX(-50%);background:var(--cream);color:var(--paper-dk);padding:14px 34px 10px;font-family:var(--cond);font-size:38px;letter-spacing:.04em;white-space:nowrap;box-shadow:0 10px 50px #000}

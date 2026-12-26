@@ -7,6 +7,14 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
 <link rel="stylesheet" href="td.css">
+<script>
+// Fernseher-App (Android TV) lädt die Seite mit ?tv: größere Darstellung und Bedienung per Fernbedienung
+if(new URLSearchParams(location.search).has('tv')){
+  document.documentElement.classList.add('tv');
+  document.querySelector('meta[name=viewport]').content='width=1600';
+  document.write('<link rel="stylesheet" href="tv.css"><script defer src="tv.js"><\/script>');
+}
+</script>
 </head>
 <body>
 
@@ -136,7 +144,8 @@ const info=()=>{};
 info();
 
 // Tablets und Handys (v. a. iPad/Safari) erlauben Ton nur nach einem Tippen direkt im Player
-const TOUCH=/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const TV=document.documentElement.classList.contains('tv'); // Fernseher-App: Autoplay mit Ton ist dort erlaubt
+const TOUCH=!TV&&(/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
 let unlocked=!TOUCH,unlocking=false,durs={};
 let player,ready=false,score=[0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
 
@@ -146,8 +155,8 @@ window.onYouTubeIframeAPIReady=()=>{
       // Browser blockiert den Start (z. B. iPad, Stromsparmodus): Ton-Freigabe per Tippen im Player wiederholen
       onAutoplayBlocked:()=>{if(unlocking||!TOUCH)return;clearTimeout(timer);clearInterval(waitIv);stopProg();unlocked=false;startUnlock();sync()}}});
   if(TOUCH){player=neu('yt',()=>{ready=true;if(vid)player.cueVideoById(vid)});return}
-  let da=0;const fertig=()=>{if(++da<2)return;ready=true;if(!$('game').hidden&&!plakat())newRound()};
-  player=player1=neu('yt',fertig);player2=neu('yt2',fertig);
+  let da=0;const fertig=()=>{if(++da<(TV?1:2))return;ready=true;if(!$('game').hidden&&!plakat())newRound()};
+  player=player1=neu('yt',fertig);if(!TV)player2=neu('yt2',fertig); // Fernseher schaffen oft nur ein Video gleichzeitig
 };
 
 // ---------- PC: zwei Player im Wechsel ----------
@@ -187,7 +196,7 @@ function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere l
   if(folge){akt=folge;folge=null;cur=akt.film}else{akt={p:player};spurFilm(akt)}
   player=akt.p;vid=akt.vid;
   const el=player.getIframe();for(const id of ['yt','yt2'])$(id).style.zIndex=$(id)===el?1:0;
-  folge=spurStarten(frei===akt.p?(akt.p===player2?player1:player2):frei);
+  if(!TV)folge=spurStarten(frei===akt.p?(akt.p===player2?player1:player2):frei);
 }
 function spurenAus(){for(const sp of [akt,folge])if(sp)try{sp.p.stopVideo()}catch{}akt=folge=null}
 // Anhalten, damit „+3 Sekunden“ genau hier weitergeht. Nur ein noch nicht gezeigter Trailer läuft am PC verdeckt weiter.
