@@ -122,13 +122,14 @@ if(new URLSearchParams(location.search).has('tv')){
 <script src="films.js"></script>
 <script src="lib/qrcode-generator-2.0.4.js"></script>
 <script src="umweg.js"></script>
+<script src="namen.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const POOL={trailer:(window.FILMS||[]).filter(f=>f.v&&f.v.length),plakat:(window.FILMS||[]).filter(f=>f.p)};
 let mode='trailer';
 const plakat=()=>mode==='plakat';
-const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern (Datenschutz)
+const store={get(k,d){return d},set(){}}; // bewusst nichts im Browser speichern (Datenschutz), Ausnahme: namen.js
 let seen=new Set(store.get('tq_seen',[]));
 let cfg=store.get('tq_cfg',null);
 if(cfg){$('len').value=cfg.len;$('goalsel').value=cfg.goal;$('pos').value=cfg.pos}
@@ -497,6 +498,7 @@ addEventListener('hashchange',route);
 
 $('go').onclick=()=>{
   cfg={len:$('len').value,goal:$('goalsel').value,pos:$('pos').value};store.set('tq_cfg',cfg);
+  Namen.merken(anzahl,ALLE.map(i=>$('n'+(i+1)).value));
   if(!POOL[mode].length)return;
   wachAn=true;wachHalten();
   if(!plakat())loadApi();
@@ -600,6 +602,12 @@ $('anzahl').onclick=e=>{
 };
 {const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
 newRound=w(newRound);counter=w(counter);decide=w(decide);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
+// Namen der letzten Runde eintragen, außer es hat schon jemand etwas eingegeben
+Namen.laden().then(l=>{
+  if(!l||ALLE.some(i=>$('n'+(i+1)).value)||anzahl!==2||!$('game').hidden)return;
+  setAnzahl(l.anzahl);for(const i of ALLE)$('n'+(i+1)).value=l.namen[i]||'';
+  dots();sync();
+});
 route();
 document.addEventListener('keydown',e=>{
   if($('game').hidden||e.target.tagName==='INPUT')return;
