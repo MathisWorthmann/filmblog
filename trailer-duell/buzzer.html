@@ -38,6 +38,9 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 .row button{overflow-wrap:anywhere}
 .row button{font-size:21px;padding:8px 6px 6px;color:var(--cream)}
 .row button.gold{color:var(--paper-dk)}
+.hilfe{margin-top:14px;padding:12px 14px;border:1px solid #f2e7d055;text-align:left;font-size:16px;line-height:1.4}
+.view .hilfe p{font-family:var(--sans);font-style:normal;font-size:16px;margin:0;max-width:none}
+.view .hilfe p+p{margin-top:8px}
 </style>
 </head>
 <body>
@@ -45,8 +48,13 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 <div class="view center" id="gate">
   <h1 class="mini">Film<br>Quiz</h1>
   <button class="gold" id="connect" style="align-self:center;margin-top:24px">Verbinden</button>
-  <p class="small">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
+  <p class="small" id="vialan" hidden>Dein Handy verbindet sich im WLAN direkt mit dem Fernseher.</p>
+  <p class="small" id="viapeer">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
   <p class="small" id="gatemsg"></p>
+  <div class="hilfe" id="hilfe" hidden>
+    <p><b>Klappt es nicht?</b> Das Handy muss im selben WLAN sein wie Fernseher oder Tablet, ohne VPN.</p>
+    <p id="hilfeandroid" hidden>Auf Android kann auch eine fehlende Berechtigung schuld sein: <b>Einstellungen › Apps › (dein Browser) › Berechtigungen › Geräte in der Nähe › Zulassen.</b> Danach den QR-Code neu scannen.</p>
+  </div>
 </div>
 
 <div class="view center" id="pickv" hidden>
@@ -65,45 +73,59 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 </div>
 
 <script src="lib/peerjs-1.5.5.min.js"></script>
+<script src="lan.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+const LAN=Heimnetz.hier; // Seite kommt direkt vom Fernseher
 const room=(location.hash.slice(1)||new URLSearchParams(location.search).get('r')||'');
 let peer=null,conn=null,me=null,st=null,lock=null,peek=null;
 const show=v=>{for(const x of ['gate','pickv','pad'])$(x).hidden=x!==v};
-if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg').textContent='Kein Spiel gefunden. Bitte den QR-Code am Fernseher scannen.'}
+if(LAN){$('viapeer').hidden=true;$('vialan').hidden=false}
+else if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg').textContent='Kein Spiel gefunden. Bitte den QR-Code am Fernseher scannen.'}
 
 // Jeder Versuch nutzt eine frische Verbindung: Nach dem Wechsel in eine andere App ist die alte oft tot,
 // ohne dass der Browser das meldet.
+// Direkte Verbindung im WLAN. Die Weiterleitungs-Server aus den PeerJS-Vorgaben gibt es nicht mehr
+const NETZ={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}};
+// Neuere Android-Versionen können Browser vom Heimnetz aussperren, ohne dass die Seite etwas davon erfährt
+$('hilfeandroid').hidden=!/Android/.test(navigator.userAgent);
 let versuch=0,run=0,verbunden=false,wait=null,pongT=null;
 function connect(){
   const id=++run;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
   if(peer)try{peer.destroy()}catch{}
-  conn=null;versuch++;
-  $('gatemsg').textContent='Verbinde…';
+  const alt=conn;conn=null;if(LAN&&alt)try{alt.close()}catch{}
+  versuch++;
+  $('gatemsg').textContent=versuch>1?`Verbinde… (Versuch ${versuch} von 4)`:'Verbinde…';
   if(me!=null&&st)render();
   const weg=grund=>{ // Versuch gescheitert oder Verbindung verloren
     if(id!==run)return;
-    run++;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
+    run++;verbunden=false;clearTimeout(wait);clearTimeout(pongT);$('hilfe').hidden=false;
     if(versuch<4&&document.visibilityState==='visible'){wait=setTimeout(connect,versuch*700);if(me!=null&&st)render();return}
     versuch=0;$('gatemsg').textContent=grund;$('connect').textContent='Neu verbinden';show('gate');
   };
   wait=setTimeout(()=>weg('Keine Antwort. Läuft das Spiel am Fernseher oder Tablet noch?'),8000);
-  const p=peer=new Peer();
+  if(LAN){einrichten(Heimnetz.verbinden());return}
+  const p=peer=new Peer(NETZ);
   p.on('error',e=>{if(!verbunden)weg('Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher oder Tablet noch?')});
   p.on('open',()=>{
     if(id!==run)return;
-    const c=conn=p.connect(room,{reliable:true});
-    c.on('open',()=>{if(id!==run)return;verbunden=true;versuch=0;clearTimeout(wait);if(me!=null){c.send({t:'hello',p:me});show('pad')}});
+    einrichten(p.connect(room,{reliable:true}));
+  });
+  function einrichten(c){
+    c.on('open',()=>{
+      if(id!==run||verbunden){try{c.close()}catch{}return}
+      conn=c;verbunden=true;versuch=0;clearTimeout(wait);$('hilfe').hidden=true;if(me!=null){c.send({t:'hello',p:me});show('pad')}
+    });
     c.on('data',m=>{
-      if(id!==run||!m)return;
+      if(id!==run||c!==conn||!m)return;
       if(m.t==='pong'){clearTimeout(pongT);return}
       if(m.t==='peek'){peek=m;render();return}
       if(m.t==='weg'){me=null;peek=null;wahl();return} // jemand anderes hat diesen Namen übernommen
       if(m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me!=null&&me>=m.names.length)me=null;if(me==null)wahl();else render()}
     });
     c.on('close',()=>weg('Verbindung verloren.'));
-  });
+  }
 }
 $('connect').onclick=()=>{versuch=0;connect()};
 // Zurück in der App: kurz prüfen, ob das Spiel noch antwortet, sonst selbst neu verbinden
@@ -127,7 +149,10 @@ function wahl(){ // Namen zur Auswahl, schon belegte sind markiert
     return b}));
 }
 
-async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+// Über http (direkt vom Fernseher) gibt es keine Wake-Lock-Schnittstelle, dort hält NoSleep das Handy mit einem stummen Mini-Video wach
+let wach=null;
+if(LAN){const sc=document.createElement('script');sc.src='lib/nosleep-0.12.0.min.js';sc.onload=()=>{wach=new NoSleep()};document.body.appendChild(sc)}
+async function wake(){try{if(wach)await wach.enable();else lock=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(me!=null)wake();pruefen()}});
 
 const send=m=>{try{conn&&conn.open&&conn.send(m)}catch{}};

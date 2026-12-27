@@ -31,6 +31,7 @@
 .tv .phones{grid-template-columns:1fr;gap:18px}
 .tv #qr svg{width:340px;height:340px}
 .tv #qrurl{display:none}
+.tv #andersrum{padding-left:0}
 .tv .dot{width:14px;height:14px}
 
 /* Spiel */
