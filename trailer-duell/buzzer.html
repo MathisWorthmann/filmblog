@@ -72,6 +72,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 </div>
 
 <script src="lib/peerjs-1.5.5.min.js"></script>
+<script src="umweg.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -104,17 +105,25 @@ function connect(){
   p.on('error',e=>{if(!verbunden)weg('Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher oder Tablet noch?')});
   p.on('open',()=>{
     if(id!==run)return;
-    const c=conn=p.connect(room,{reliable:true});
-    c.on('open',()=>{if(id!==run)return;verbunden=true;versuch=0;clearTimeout(wait);$('hilfe').hidden=true;if(me!=null){c.send({t:'hello',p:me});show('pad')}});
+    // Erst direkt im WLAN. Steht das nach 3 Sekunden nicht, zusätzlich über den Vermittlungsserver, der erste Weg gewinnt
+    einrichten(p.connect(room,{reliable:true}));
+    setTimeout(()=>{if(id===run&&!verbunden)einrichten(Umweg.verbinden(p,room))},3000);
+  });
+  function einrichten(c){
+    c.on('open',()=>{
+      if(id!==run||verbunden){try{c.close()}catch{}return}
+      conn=c;verbunden=true;versuch=0;clearTimeout(wait);$('hilfe').hidden=true;if(me!=null){c.send({t:'hello',p:me});show('pad')}
+    });
     c.on('data',m=>{
-      if(id!==run||!m)return;
+      if(id!==run||c!==conn||!m)return;
       if(m.t==='pong'){clearTimeout(pongT);return}
       if(m.t==='peek'){peek=m;render();return}
       if(m.t==='weg'){me=null;peek=null;wahl();return} // jemand anderes hat diesen Namen übernommen
       if(m.t==='state'){st=m;if(m.phase!=='judge')peek=null;if(me!=null&&me>=m.names.length)me=null;if(me==null)wahl();else render()}
     });
-    c.on('close',()=>weg('Verbindung verloren.'));
-  });
+    c.on('close',()=>{if(c===conn)weg('Verbindung verloren.')});
+    if(c.ziel)p.on('disconnected',()=>{if(c===conn)weg('Verbindung verloren.')}); // der Umweg hängt am Vermittlungsserver
+  }
 }
 $('connect').onclick=()=>{versuch=0;connect()};
 // Zurück in der App: kurz prüfen, ob das Spiel noch antwortet, sonst selbst neu verbinden

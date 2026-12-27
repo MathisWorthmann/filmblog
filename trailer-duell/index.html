@@ -121,6 +121,7 @@ if(new URLSearchParams(location.search).has('tv')){
 
 <script src="films.js"></script>
 <script src="lib/qrcode-generator-2.0.4.js"></script>
+<script src="umweg.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -570,7 +571,8 @@ function startPeer(){
     const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
     $('qrurl').textContent=url;$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
   });
-  peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});c.on('open',()=>{offene.add(c);c.send(state())})});
+  const neu=c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});c.on('open',()=>{offene.add(c);c.send(state())})};
+  peer.on('connection',neu);Umweg.annehmen(peer,neu); // direkt im WLAN, sonst über den Vermittlungsserver
   peer.on('disconnected',()=>setTimeout(peerWach,1000));
   // peer-unavailable: ein Handy hat seinen Versuch abgebrochen, bevor die Antwort ankam. Das Spiel selbst ist weiter erreichbar
   peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
