@@ -572,7 +572,8 @@ function startPeer(){
   });
   peer.on('connection',c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});c.on('open',()=>{offene.add(c);c.send(state())})});
   peer.on('disconnected',()=>setTimeout(peerWach,1000));
-  peer.on('error',e=>{$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
+  // peer-unavailable: ein Handy hat seinen Versuch abgebrochen, bevor die Antwort ankam. Das Spiel selbst ist weiter erreichbar
+  peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
   $('phoneoff').hidden=true;$('phonebox').hidden=false;dots();
 }
 // Bildschirm wach halten, solange die Seite offen ist (ab dem ersten Tippen auf Start oder Verbinden)
