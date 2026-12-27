@@ -38,6 +38,9 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 .row button{overflow-wrap:anywhere}
 .row button{font-size:21px;padding:8px 6px 6px;color:var(--cream)}
 .row button.gold{color:var(--paper-dk)}
+.hilfe{margin-top:14px;padding:12px 14px;border:1px solid #f2e7d055;text-align:left;font-size:16px;line-height:1.4}
+.view .hilfe p{font-family:var(--sans);font-style:normal;font-size:16px;margin:0;max-width:none}
+.view .hilfe p+p{margin-top:8px}
 </style>
 </head>
 <body>
@@ -47,6 +50,10 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
   <button class="gold" id="connect" style="align-self:center;margin-top:24px">Verbinden</button>
   <p class="small">Die Verbindung wird über PeerJS aufgebaut (<a href="../datenschutz.html">Datenschutz</a>).</p>
   <p class="small" id="gatemsg"></p>
+  <div class="hilfe" id="hilfe" hidden>
+    <p><b>Klappt es nicht?</b> Das Handy muss im selben WLAN sein wie Fernseher oder Tablet, ohne VPN.</p>
+    <p id="hilfeandroid" hidden>Ab Android 17 braucht der Browser eine Erlaubnis fürs WLAN: <b>Einstellungen › Apps › Chrome › Berechtigungen › Geräte in der Nähe › Zulassen.</b> Danach Chrome schließen und den QR-Code neu öffnen. Mit „Samsung Internet“ klappt es oft nicht, nimm dann Chrome.</p>
+  </div>
 </div>
 
 <div class="view center" id="pickv" hidden>
@@ -75,26 +82,30 @@ if(!/^trailerduell-[a-z0-9]+$/.test(room)){$('connect').hidden=true;$('gatemsg')
 
 // Jeder Versuch nutzt eine frische Verbindung: Nach dem Wechsel in eine andere App ist die alte oft tot,
 // ohne dass der Browser das meldet.
+// Direkte Verbindung im WLAN. Die Weiterleitungs-Server aus den PeerJS-Vorgaben gibt es nicht mehr
+const NETZ={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}};
+// Seit Android 17 sperrt das System Browser vom Heimnetz aus, ohne dass die Seite etwas davon erfährt. Darum Hinweis ab dem ersten Fehlversuch
+$('hilfeandroid').hidden=!/Android/.test(navigator.userAgent);
 let versuch=0,run=0,verbunden=false,wait=null,pongT=null;
 function connect(){
   const id=++run;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
   if(peer)try{peer.destroy()}catch{}
   conn=null;versuch++;
-  $('gatemsg').textContent='Verbinde…';
+  $('gatemsg').textContent=versuch>1?`Verbinde… (Versuch ${versuch} von 4)`:'Verbinde…';
   if(me!=null&&st)render();
   const weg=grund=>{ // Versuch gescheitert oder Verbindung verloren
     if(id!==run)return;
-    run++;verbunden=false;clearTimeout(wait);clearTimeout(pongT);
+    run++;verbunden=false;clearTimeout(wait);clearTimeout(pongT);$('hilfe').hidden=false;
     if(versuch<4&&document.visibilityState==='visible'){wait=setTimeout(connect,versuch*700);if(me!=null&&st)render();return}
     versuch=0;$('gatemsg').textContent=grund;$('connect').textContent='Neu verbinden';show('gate');
   };
   wait=setTimeout(()=>weg('Keine Antwort. Läuft das Spiel am Fernseher oder Tablet noch?'),8000);
-  const p=peer=new Peer();
+  const p=peer=new Peer(NETZ);
   p.on('error',e=>{if(!verbunden)weg('Verbindung fehlgeschlagen ('+(e&&e.type||'Fehler')+'). Läuft das Spiel am Fernseher oder Tablet noch?')});
   p.on('open',()=>{
     if(id!==run)return;
     const c=conn=p.connect(room,{reliable:true});
-    c.on('open',()=>{if(id!==run)return;verbunden=true;versuch=0;clearTimeout(wait);if(me!=null){c.send({t:'hello',p:me});show('pad')}});
+    c.on('open',()=>{if(id!==run)return;verbunden=true;versuch=0;clearTimeout(wait);$('hilfe').hidden=true;if(me!=null){c.send({t:'hello',p:me});show('pad')}});
     c.on('data',m=>{
       if(id!==run||!m)return;
       if(m.t==='pong'){clearTimeout(pongT);return}

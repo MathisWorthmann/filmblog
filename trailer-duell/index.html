@@ -564,7 +564,7 @@ function peerWach(){if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconne
 function startPeer(){
   if(peer||!window.Peer)return;
   const id='trailerduell-'+Math.random().toString(36).slice(2,10);
-  peer=new Peer(id);$('peerstat').textContent='Verbinde mit dem Vermittlungsserver…';
+  peer=new Peer(id,{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});$('peerstat').textContent='Verbinde mit dem Vermittlungsserver…';
   peer.on('open',()=>{
     const url=new URL('buzzer.html#'+id,location.href).href;
     const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
