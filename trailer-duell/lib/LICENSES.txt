@@ -23,3 +23,5 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 qrcode-generator 2.0.4 (MIT), Copyright (c) 2009 Kazuhiko Arase, https://github.com/kazuhikoarase/qrcode-generator
+
+NoSleep.js 0.12.0 (MIT), Copyright (c) Rich Tibbett, https://github.com/richtr/NoSleep.js

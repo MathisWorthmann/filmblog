@@ -64,6 +64,7 @@ if(new URLSearchParams(location.search).has('tv')){
         <p class="small" id="qrurl" hidden></p>
         <p id="dliste"></p>
         <p class="small" id="peerstat"></p>
+        <button class="quiet" id="andersrum" hidden>Anderer QR-Code</button>
       </div>
     </div>
   </div>
@@ -121,7 +122,7 @@ if(new URLSearchParams(location.search).has('tv')){
 
 <script src="films.js"></script>
 <script src="lib/qrcode-generator-2.0.4.js"></script>
-<script src="umweg.js"></script>
+<script src="lan.js"></script>
 <script src="namen.js"></script>
 <script>
 {
@@ -534,7 +535,7 @@ function dots(){
 function state(){const gezeigt=(phase==='solved'||phase==='counter')&&cur;
   return{t:'state',mode,art,choosing:!$('wahl').hidden,names:names(),da:da(),score:score.slice(0,anzahl),phase,locked:[...locked],kandidaten:kandidaten(),winner,inGame:!$('game').hidden,unlocking,
   title:gezeigt?cur.t:'',year:gezeigt?cur.y:'',over:!$('win').hidden,sieger:sieger(),endstand:endstand()}}
-function sync(){$('game').dataset.phase=phase;if(!peer)return;const m=state();for(const c of offene)if(c.open)try{c.send(m)}catch{}}
+function sync(){$('game').dataset.phase=phase;if(!offene.size)return;const m=state();for(const c of offene)if(c.open)try{c.send(m)}catch{}}
 function onMsg(c,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='ping'){try{c.send({t:'pong'})}catch{}return}
@@ -564,17 +565,33 @@ function onMsg(c,m){
 }
 // Verbindung zum Vermittlungsserver wiederherstellen, z. B. nachdem das Tablet im Ruhemodus war
 function peerWach(){if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}}
+function neuesHandy(c){
+  c.on('data',m=>onMsg(c,m));
+  c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});
+  c.on('open',()=>{offene.add(c);c.send(state())})
+}
+function zeigeQr(url){
+  const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});$('qrurl').textContent=url;
+}
+// In der Fernseher-App verbinden sich die Handys im WLAN direkt mit dem Fernseher, sonst über PeerJS
+function startLan(){
+  const basis=Heimnetz.starten(neuesHandy);if(!basis)return false;
+  zeigeQr(basis+'/trailer-duell/buzzer.html#tv');$('peerstat').textContent='Handys und Fernseher müssen im selben WLAN sein.';
+  $('andersrum').hidden=false;$('phoneoff').hidden=true;$('phonebox').hidden=false;dots();return true;
+}
+function ladePeer(){
+  if(window.Peer){startPeer();return}
+  const sc=document.createElement('script');sc.src='lib/peerjs-1.5.5.min.js';sc.onload=startPeer;document.body.appendChild(sc);
+}
 function startPeer(){
   if(peer||!window.Peer)return;
   const id='trailerduell-'+Math.random().toString(36).slice(2,10);
   peer=new Peer(id,{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});$('peerstat').textContent='Verbinde mit dem Vermittlungsserver…';
   peer.on('open',()=>{
     const url=new URL('buzzer.html#'+id,location.href).href;
-    const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
-    $('qrurl').textContent=url;$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
+    zeigeQr(url);$('peerstat').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Hinweis: Über localhost erreichen die Handys diese Seite nicht. Das klappt erst auf dem Blog.':'Bereit.';
   });
-  const neu=c=>{c.on('data',m=>onMsg(c,m));c.on('close',()=>{offene.delete(c);for(const i of ALLE)if(conns[i]===c)conns[i]=null;dots();sync()});c.on('open',()=>{offene.add(c);c.send(state())})};
-  peer.on('connection',neu);Umweg.annehmen(peer,neu); // direkt im WLAN, sonst über den Vermittlungsserver
+  peer.on('connection',neuesHandy);
   peer.on('disconnected',()=>setTimeout(peerWach,1000));
   // peer-unavailable: ein Handy hat seinen Versuch abgebrochen, bevor die Antwort ankam. Das Spiel selbst ist weiter erreichbar
   peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;$('peerstat').textContent='Verbindungsfehler: '+(e&&e.type||'unbekannt')});
@@ -590,9 +607,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('click',()=>wachHalten());
 $('phoneon').onclick=()=>{
   wachAn=true;
-  if(window.Peer){startPeer();return}
-  const sc=document.createElement('script');sc.src='lib/peerjs-1.5.5.min.js';sc.onload=startPeer;document.body.appendChild(sc);
+  if(!startLan())ladePeer();
 };
+$('andersrum').onclick=()=>{$('andersrum').hidden=true;ladePeer()};
 for(const i of ALLE)$('n'+(i+1)).addEventListener('input',()=>{dots();sync()});
 $('anzahl').onclick=e=>{
   if(e.target.tagName!=='BUTTON')return;
