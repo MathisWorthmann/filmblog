@@ -106,7 +106,7 @@ button:disabled{opacity:.3;cursor:default}
 /* Ton-Freigabe auf Tablets */
 .unlockmsg{text-align:center;font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:clamp(24px,3vw,34px);color:var(--gold);margin:0 0 10px}
 .screen.unlock .bar{display:none}
-#screen.unlock:not(.probe) iframe{pointer-events:auto}
+#screen.unlock:not(.zu) iframe{pointer-events:auto}
 /* dreimal so groß, zu sehen ist nur die Mitte: YouTubes Links (Titel, „Ansehen auf YouTube“) liegen dann außerhalb und jedes Tippen startet */
 #screen.unlock iframe{left:-100%;top:-100%;width:300%;height:300%}
 /* Filmklappe über den Playern: Tippen geht überall durch */
