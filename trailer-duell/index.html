@@ -518,12 +518,12 @@ function freiAus(){
 }
 function startUnlock(){
   freiAus();unlocking=true;cur=null;phase='idle';
-  $('screen').classList.add('unlock');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
+  $('screen').classList.add('unlock','probe');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
   $('unlockmsg').textContent=TIPP;$('unlockmsg').hidden=$('klappe').hidden=false;$('klappe').className='klappe';$('klappe').style.removeProperty('--w');$('kltext').textContent='…';
   if(ready)filmstart();
 }
-function kachel(p){const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])} // ein Trailer, der nicht abgefragt wird
-function filmstart(){for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
+function kachel(p){p.kachelAb=performance.now();const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])} // ein Trailer, der nicht abgefragt wird
+function filmstart(){$('screen').classList.remove('probe');for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
 function schritt(){
   clearTimeout(hilfeT);clearTimeout(fingerT);const n=reihe.length,k=$('klappe');
   k.className='klappe'+(n?'':' zu');$('unlockmsg').textContent=TIPP;
@@ -538,12 +538,14 @@ function schritt(){
 function nochmalTippen(p){kachel(p);if(!reihe.includes(p)){reihe.push(p);schritt()}} // Trailer lädt nicht: anderen nehmen
 function onState(e){
   const p=e.target;
-  if(!unlocking||p.probe||!kacheln.has(p)||(e.data!==1&&e.data!==3))return;
+  if(!unlocking||p.probe||!kacheln.has(p)||![1,2,3].includes(e.data))return;
+  if(performance.now()-p.kachelAb<400||(e.data===2&&reihe.includes(p)))return; // Nachzügler von vorher, kein Tippen
   if(reihe.includes(p)){
     reihe.splice(reihe.indexOf(p),1);schritt();
     const v=versuch;setTimeout(()=>{if(v===versuch&&kacheln.has(p)&&!reihe.includes(p))nochmalTippen(p)},8000);
   }
-  if(e.data===1){kacheln.delete(p);p.pauseVideo();if(!kacheln.size)tonProbe()}
+  if(e.data<3){ // läuft, oder ein schnelles zweites Tippen hat ihn schon wieder angehalten
+    kacheln.delete(p);p.pauseVideo();if(!kacheln.size)tonProbe()}
 }
 function freigegeben(){freiAus();unlocked=true;try{player.pauseVideo()}catch{}newRound()}
 function tonProbe(){ // bleibt ein stumm laufender Trailer beim Lautschalten an?
