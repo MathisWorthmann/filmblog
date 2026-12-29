@@ -264,7 +264,10 @@ function upd(){for(const i of ALLE)$('s'+(i+1)).textContent=score[i]}
 function pickFilm(){
   let pool=POOL[mode].filter(f=>!seen.has(f.id)&&f!==cur&&!(akt&&f===akt.film));
   if(!pool.length){seen.clear();pool=POOL[mode].slice()}
-  return pool[Math.floor(Math.random()*pool.length)];
+  // Filme, die auf diesem Gerät schon dran waren, werden seltener gelost (siehe namen.js)
+  const g=pool.map(f=>Gespielt.gewicht(f.id));
+  let los=Math.random()*g.reduce((a,b)=>a+b,0);
+  return pool[g.findIndex(x=>(los-=x)<0)]||pool[pool.length-1];
 }
 function newRound(){
   if(siegT){finish();return} // Spiel ist entschieden
@@ -672,7 +675,7 @@ function solve(who){
   phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{if(!einfach&&!plakat())merkeStelle()}catch{}
   {const w=weiter;schleifenAus();weiter=w}try{player.pauseVideo()}catch{}
   if(plakat()){step=STEPS.length;zoomP=1;draw()}
-  seen.add(cur.id);store.set('tq_seen',[...seen]);
+  seen.add(cur.id);Gespielt.merken(cur.id);store.set('tq_seen',[...seen]);
   $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=false;
   $('solwho').textContent=who==null?'Aufgelöst, keine Punkte':`Punkt für ${PN(who)}`;
   $('soltitle').textContent=cur.t;$('solyear').textContent=cur.y||'';
@@ -734,7 +737,10 @@ $('play').onclick=()=>{if(phase==='judge'||phase==='counter'||phase==='solved')r
 $('again').onclick=()=>{if(clipStart!=null)play(false)};
 $('more').onclick=more;
 $('show').onclick=()=>solve(null);
-$('skip').onclick=()=>newRound();
+$('skip').onclick=()=>{ // übersprungene Filme zählen als gespielt, sobald etwas davon zu sehen war
+  if(cur&&(plakat()?!['idle','loading'].includes(phase):clipStart!=null))Gespielt.merken(cur.id);
+  newRound();
+};
 $('next').onclick=()=>newRound();
 $('watch').onclick=()=>{
   uncover();player.unMute();player.setPlaybackRate(1);
@@ -843,6 +849,7 @@ $('anzahl').onclick=e=>{
 };
 {const w=f=>function(...a){const r=f.apply(this,a);sync();return r};
 newRound=w(newRound);counter=w(counter);decide=w(decide);run=w(run);buzz=w(buzz);judge=w(judge);solve=w(solve);finish=w(finish);}
+Gespielt.laden();
 // Namen der letzten Runde eintragen, außer es hat schon jemand etwas eingegeben
 Namen.laden().then(l=>{
   if(!l||ALLE.some(i=>$('n'+(i+1)).value)||anzahl!==2||!$('game').hidden)return;

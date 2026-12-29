@@ -1,4 +1,5 @@
-// Merkt sich Spielerzahl und Namen der letzten Runde, nur auf diesem Gerät. Gespeichert wird erst beim Spielstart.
+// Merkt sich Spielerzahl und Namen der letzten Runde und wie oft welcher Film schon dran war, nur auf diesem Gerät.
+// Gespeichert wird erst ab dem Spielstart.
 // IndexedDB statt localStorage, weil localStorage in der Fernseher-App abgeschaltet ist.
 {
 const lager=(modus,f)=>new Promise((ok,nein)=>{
@@ -19,5 +20,17 @@ window.Namen={
     namen=namen.map(n=>n.trim());
     await lager('readwrite',s=>anzahl===2&&!namen.some(Boolean)?s.delete('runde'):s.put({anzahl,namen},'runde'));
   }catch{}}
+};
+// Wie oft ein Film auf diesem Gerät schon dran war, beide Quizze zusammen
+let oft={};
+window.Gespielt={
+  async laden(){try{const x=await lager('readonly',s=>s.get('gespielt'));for(const id in x||{})oft[id]=(oft[id]||0)+x[id]}catch{}},
+  async merken(id){
+    oft[id]=(oft[id]||0)+1;
+    // im Speicher hochzählen statt den eigenen Stand zu schreiben, falls das Quiz zweimal offen ist
+    try{await lager('readwrite',s=>{const r=s.get('gespielt');r.onsuccess=()=>{const x=r.result||{};x[id]=(x[id]||0)+1;s.put(x,'gespielt')};return r})}catch{}
+  },
+  // Losgewicht: neu 1, einmal gespielt 1/2, zweimal 1/3 und so weiter, nie 0
+  gewicht:id=>1/(1+(oft[id]||0))
 };
 }
