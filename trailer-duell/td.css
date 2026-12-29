@@ -177,10 +177,6 @@ button:disabled{opacity:.3;cursor:default}
 .tmdb img{width:58px;height:auto;flex:none;background:#0d253f;padding:7px;box-sizing:content-box}
 .tmdb span{max-width:34ch}
 
-/* Countdown-Scheibe über YouTubes Pause-Knopf */
-.zahl{position:absolute;z-index:2;left:50%;top:50%;width:clamp(96px,11%,150px);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;
-  background:var(--cream);color:var(--paper-dk);box-shadow:inset 0 0 0 5px var(--cream),inset 0 0 0 7px var(--paper-dk);font-family:var(--cond);font-size:clamp(60px,6vw,92px);line-height:1;pointer-events:none}
-
 /* ---------- Trailer-Modus: alles passt ohne Scrollen auf den Bildschirm ---------- */
 #game.trailer{--unten:158px;--rest:calc(var(--unten) + 104px);max-width:none;height:100vh;height:100dvh;padding:12px 20px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .trailer .marquee{margin:0;flex:none}

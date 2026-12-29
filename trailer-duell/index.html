@@ -81,7 +81,6 @@ if(new URLSearchParams(location.search).has('tv')){
     <canvas id="plakat" role="img" aria-label="Verpixeltes Filmplakat" hidden></canvas>
     <div class="bar t"></div><div class="bar b"></div>
     <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
-    <div class="zahl" id="zahl" hidden aria-hidden="true"></div>
     <div class="prog" id="prog"></div>
   </div>
   <div class="unten">
@@ -191,18 +190,18 @@ let player1=null,player2=null,akt=null,folge=null; // akt: Spur dieser Runde, fo
 function spurStarten(p){const sp={p};spurFilm(sp);return sp}
 function spurFilm(sp){sp.film=pickFilm();sp.tries=[...sp.film.v].sort(()=>Math.random()-.5);if(sp===akt)cur=sp.film;spurLaden(sp)}
 function spurLaden(sp){
-  if(sp===akt)clipStart=null;
+  if(sp===akt)clipStart=weiter=schl=null;
   sp.vid=sp.tries.shift();sp.bereit=false;sp.start=$('pos').value==='start'?3:10+Math.random()*60; // gleich an der Startstelle laden, spart einen Sprung
   sp.seit=performance.now();
   if(!sp.vid){seen.add(sp.film.id);spurFilm(sp);return}
   if(sp===akt)vid=sp.vid;
-  sp.p.mute();sp.p.loadVideoById({videoId:sp.vid,startSeconds:sp.start});
+  sp.p.seitAn=performance.now();sp.p.mute();sp.p.loadVideoById({videoId:sp.vid,startSeconds:sp.start});
 }
-function spurFehler(p){for(const sp of [akt,folge])if(sp&&sp.p===p&&phase!=='solved')spurLaden(sp)}
+function spurFehler(p){for(const sp of [akt,folge])if(sp&&sp.p===p&&(sp!==akt||phase!=='solved'))spurLaden(sp)}
 function spurSprung(sp,d){
-  sp.start=$('pos').value==='start'?3:Math.max(5,d*(0.12+Math.random()*0.55));
+  sp.start=$('pos').value==='start'?3:Math.max(6,d*(0.12+Math.random()*0.55));
   if(sp.start>d-15)sp.start=Math.max(0,d*0.2);
-  sp.bereit=false;sp.seit=performance.now();sp.p.seekTo(sp.start,true);sp.p.playVideo();
+  sp.bereit=false;sp.seit=sp.p.seitAn=performance.now();sp.p.seekTo(sp.start,true);sp.p.playVideo();
 }
 function spurPflege(sp){
   if(!sp||(sp===akt&&(phase==='playing'||phase==='solved'||clipStart!=null)))return; // ab dem ersten Zeigen bleibt der Trailer genau dort stehen
@@ -222,14 +221,18 @@ function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere l
   const el=player.getIframe();for(const id of ['yt','yt2'])$(id).style.zIndex=$(id)===el?1:0;
   if(!TV)folge=spurStarten(frei===akt.p?(akt.p===player2?player1:player2):frei);
 }
-function spurenAus(){for(const sp of [akt,folge])if(sp)try{sp.p.stopVideo()}catch{}akt=folge=null}
-// Anhalten, damit „+3 Sekunden“ genau hier weitergeht. Nur ein noch nicht gezeigter Trailer läuft am PC verdeckt weiter.
-const ruhe=()=>{try{TOUCH||plakat()||clipStart!=null?player.pauseVideo():player.mute()}catch{}};
+function spurenAus(){for(const sp of [akt,folge])if(sp)try{sp.p.stopVideo()}catch{}akt=folge=schl=weiter=null}
+// Trailer verdeckt halten: am PC und Fernseher läuft er stumm weiter (siehe schleife), sonst hält er an
+const ruhe=()=>{try{
+  if(TOUCH||plakat())player.pauseVideo();
+  else if(clipStart==null)player.mute();
+  else{merkeStelle();schleife(weiter)}
+}catch{}};
 
 let apiLoaded=false;
 function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
 
-function cover(big,sub){if(!plakat())zahlAus();$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
+function cover(big,sub){$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
 function uncover(){$('cover').hidden=true}
 function upd(){for(const i of ALLE)$('s'+(i+1)).textContent=score[i]}
 
@@ -242,7 +245,7 @@ function newRound(){
   clearTimeout(timer);stopProg();
   clearInterval(waitIv);
   if(TOUCH||plakat())cur=pickFilm();else spurWechsel();
-  locked.clear();clipStart=null;peeked.clear();
+  locked.clear();clipStart=weiter=schl=null;peeked.clear();
   $('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
   for(const i of ALLE)$('b'+(i+1)).disabled=false;
   phase='idle';cover('Bereit?',plakat()?'Drück auf Aufdecken':'Drück auf Abspielen');
@@ -269,24 +272,38 @@ function play(fresh){
   if(TOUCH){playTouch(fresh);return}
   if(clipStart==null){ // Trailer läuft schon verdeckt: nach kurzer Pause ab der aktuellen Stelle zeigen
     const ab=performance.now()+ACHTUNG;
-    waitFor(()=>performance.now()>=ab&&akt.bereit&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
+    waitFor(()=>performance.now()>=ab&&akt.bereit&&sauber(player)&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
     return;
   }
-  player.mute();player.seekTo(clipStart,true);player.playVideo();
-  waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
+  merkeStelle();schleife(clipStart,()=>run(clipLen*1000));
 }
 const ACHTUNG=1500; // so lange steht „Achtung…“ vor dem ersten Schnipsel
-// Solange YouTube nach einem Start oder Sprung seinen Pause-Knopf zeigt (gut 5 Sekunden), liegt eine Countdown-Scheibe darüber
-let zahlIv=null;
-function zahlAus(){clearInterval(zahlIv);$('zahl').hidden=true}
-function zahlAn(ms){
-  zahlAus();if(TOUCH)return;
-  const ende=performance.now()+ms,frei=(player.seitAn||0)+5300;
-  const bild=()=>{const n=performance.now();if(n>=frei||n>=ende){zahlAus();return}$('zahl').textContent=Math.ceil((ende-n)/1000);$('zahl').hidden=false};
-  bild();zahlIv=setInterval(bild,50);
+// Nach dem ersten Zeigen bleibt der Trailer nicht stehen, denn beim Weiterspielen käme YouTubes Pause-Knopf zurück.
+// Stattdessen läuft verdeckt und stumm immer wieder das Stück direkt vor der Zielstelle. Aufgedeckt wird, sobald
+// der Trailer dort ankommt und der Knopf schon verschwunden ist: exakter Anschluss, nichts in der Bildmitte.
+const KNOPF=5300; // so lange (ms) nach Start oder Sprung kann der Knopf zu sehen sein
+const sauber=p=>performance.now()-(p.seitAn||0)>=KNOPF;
+let weiter=null,schl=null; // weiter: Stelle für „+3 Sekunden“, schl: laufende Schleife
+function schleife(ziel,fn){
+  player.mute();
+  if(schl&&schl.ziel===ziel){schl.fn=fn;schl.seit=performance.now();return}
+  schl={ziel,fn,seit:performance.now(),fehl:0};anlauf();
 }
+function anlauf(){schl.unten=false;schl.sprung=player.seitAn=performance.now();player.seekTo(Math.max(0,schl.ziel-KNOPF/1000-.3),true);player.playVideo()}
+function schleifeTick(){
+  if(!schl)return;
+  const n=performance.now();let t,st;try{t=player.getCurrentTime();st=player.getPlayerState()}catch{return}
+  if(schl.fn&&n-schl.seit>25000){schl=null;onErr();return} // hängt: anderer Trailer
+  if(!schl.unten){if(t<schl.ziel-1)schl.unten=true;else if(n-schl.sprung>4000)anlauf();return} // Sprung noch nicht angekommen
+  if(st===0){anlauf();return}
+  if(st!==1||t<schl.ziel)return;
+  const ok=sauber(player);if(!ok)schl.fehl++;
+  if(schl.fn&&(ok||schl.fehl>1)){const fn=schl.fn;schl=null;fn()}else anlauf();
+}
+if(!TOUCH)setInterval(schleifeTick,20);
+function merkeStelle(){if(weiter==null)weiter=Math.min(player.getCurrentTime(),player.getDuration()-3.5)}
 function run(ms){
-  if(!TOUCH){player.unMute();player.setVolume(100)}zahlAn(ms);uncover();phase='playing';startProg(ms);
+  if(!TOUCH){player.unMute();player.setVolume(100)}weiter=schl=null;uncover();phase='playing';startProg(ms);
   timer=setTimeout(()=>{phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');ruhe();sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
@@ -294,6 +311,7 @@ function more(){ // 3 Sekunden direkt weiterspielen
   if(!cur||phase==='playing')return;
   if(!TOUCH&&clipStart==null){play(true);return}
   phase='loading';
+  if(!TOUCH){cover('Achtung…','');merkeStelle();schleife(weiter,()=>run(3000));return}
   player.playVideo();
   waitFor(()=>player.getPlayerState()===1,()=>run(3000));
 }
@@ -456,7 +474,7 @@ function decide(w){
   solve(ok?w:null);
 }
 function solve(who){
-  phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();try{player.pauseVideo()}catch{}
+  phase='solved';clearTimeout(timer);clearInterval(waitIv);stopProg();schl=null;try{player.pauseVideo()}catch{}
   if(plakat()){step=STEPS.length;zoomP=1;draw()}
   seen.add(cur.id);store.set('tq_seen',[...seen]);
   $('rctl').hidden=true;$('buzz').hidden=true;$('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=false;
@@ -465,6 +483,10 @@ function solve(who){
   cover(cur.t,cur.y?String(cur.y):'');
   const g=+$('goalsel').value;
   if(score.some(p=>p>=g)){setTimeout(()=>finish(),1200)}
+  else if(TV&&!plakat()&&ready){ // nur ein Player: den nächsten Trailer schon während der Auflösung verdeckt anlaufen lassen
+    try{merkeStelle()}catch{}
+    folge=spurStarten(player);
+  }
 }
 function finish(){
   try{player.stopVideo()}catch{}spurenAus();
@@ -517,7 +539,12 @@ $('more').onclick=more;
 $('show').onclick=()=>solve(null);
 $('skip').onclick=()=>newRound();
 $('next').onclick=()=>newRound();
-$('watch').onclick=()=>{uncover();player.unMute();player.playVideo()};
+$('watch').onclick=()=>{
+  uncover();player.unMute();
+  if(TV){folge=null;player.loadVideoById({videoId:vid,startSeconds:weiter||0});return}
+  if(weiter!=null)player.seekTo(weiter,true);
+  player.playVideo();
+};
 for(const i of ALLE){$('b'+(i+1)).onclick=()=>buzz(i);$('cw'+i).onclick=()=>decide(i)}
 $('ctr').onclick=()=>counter();$('cwn').onclick=()=>decide(null);
 $('right').onclick=()=>judge(true);$('wrong').onclick=()=>judge(false);
