@@ -200,7 +200,6 @@ if(new URLSearchParams(location.search).has('tv')){
   <div class="buzz" id="buzz"></div>
   <div class="ctl center" id="rctl">
     <button class="gold" id="play">Abspielen</button>
-    <button id="again" data-mode="trailer">Nochmal</button>
     <button id="more"></button>
     <button id="show">Auflösen</button>
     <button id="skip">Anderer Film</button>
@@ -560,6 +559,7 @@ function merkeStelle(){
 function run(ms){
   const ab=einfach?0:player.getCurrentTime();
   if(!einfach){for(const p of alle)if(p!==player)p.mute();player.setPlaybackRate(1);player.unMute();player.setVolume(100);wunsch=weiter=null;bald=ab+ms/1000}
+  $('play').textContent='Nochmal'; // vor dem ersten Schnipsel heißt der Knopf „Abspielen“ (newRound)
   uncover();phase='playing';clipAb=performance.now();startProg(ms);
   if(!einfach)planeHelfer(ms);
   if(TOUCH&&!einfach){const p=player;setTimeout(()=>{if(phase==='playing'&&p===player&&p.getPlayerState()===2){
@@ -876,7 +876,6 @@ $('go').onclick=()=>{
 $('quit').onclick=()=>{if(unlocking)freiAus();clearTimeout(siegT);siegT=null;try{player.stopVideo()}catch{}spurenAus();clearTimeout(timer);clearInterval(waitIv);stopProg();img=null;cur=null;phase='idle';$('game').hidden=true;$('start').hidden=false;info();sync()};
 $('restart').onclick=()=>{$('win').hidden=true;$('start').hidden=false;info();sync()};
 $('play').onclick=()=>{if(phase==='judge'||phase==='counter'||phase==='solved')return;if(phase==='idle')play(true);else play(false)};
-$('again').onclick=()=>{if(clipStart!=null)play(false)};
 $('more').onclick=more;
 $('show').onclick=()=>solve(null);
 $('skip').onclick=()=>{ // übersprungene Filme zählen als gespielt, sobald etwas davon zu sehen war
