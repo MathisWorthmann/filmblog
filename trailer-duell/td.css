@@ -83,7 +83,7 @@ button:disabled{opacity:.3;cursor:default}
 .cover{position:absolute;inset:0;z-index:3;background:var(--grain),#0b090a;display:grid;place-items:center;text-align:center;padding:20px}
 .cover .big{font-family:var(--cond);text-transform:uppercase;letter-spacing:.03em;font-size:clamp(48px,9vw,120px);line-height:.9;color:var(--cream)}
 .cover p{font-family:var(--serif);font-style:italic;color:var(--mut);margin:12px 0 0;font-size:clamp(16px,2vw,24px)}
-.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);z-index:4;width:0}
+.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);z-index:4;width:100%;transform:scaleX(0);transform-origin:left;will-change:transform}
 .buzz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:14px}
 .buzz button{min-height:92px;border:0;background:var(--c);color:#fff;font-size:clamp(30px,4vw,44px)}
 .buzz button:active{filter:brightness(1.15)}
