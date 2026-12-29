@@ -108,7 +108,7 @@ button:disabled{opacity:.3;cursor:default}
 .screen.unlock .bar{display:none}
 #screen.unlock:not(.probe) iframe{pointer-events:auto}
 /* mehrere Player nebeneinander zum Antippen */
-#screen.kacheln iframe{width:32%;height:60%;top:20%;outline:1px solid var(--gold)}
+#screen.kacheln iframe{width:32%;height:60%;top:20%;border:2px solid var(--gold)}
 #screen.kacheln #yt{display:none}
 #screen.kacheln #yt2{left:1%}
 #screen.kacheln #yt3{left:34%}

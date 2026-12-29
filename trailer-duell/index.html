@@ -313,7 +313,7 @@ const ACHTUNG=1500; // so lange steht „Achtung…“ vor dem ersten Schnipsel
 // aufgedeckt: exakter Anschluss, nichts in der Bildmitte. Wer an seiner Stelle vorbei ist oder nicht mehr gebraucht
 // wird, springt wieder zurück und übernimmt das Ziel, für das am frühesten niemand mehr bereitstünde.
 // Länger als HOECHSTENS wird nicht gewartet, dann geht es mit kurz sichtbarem Knopf los: Tempo ist wichtiger.
-const HOECHSTENS=2000;
+const HOECHSTENS=2800;
 const KNOPF=4400; // so lange (ms) nach Start oder Sprung kann der Knopf zu sehen sein
 const NAH=1.8; // so viele Sekunden vor der Stelle ist ein Player, wenn der Knopf verschwindet
 const DAUER=KNOPF+NAH*1000/LANG; // so lange (ms) braucht ein Durchgang
@@ -473,6 +473,9 @@ function startUnlock(){
   if(ready)player.cueVideoById(vid);
 }
 function onState(e){
+  if(e.data===3&&kacheln.has(e.target)){ // lädt nach dem Tippen nicht: anderen Trailer zum Antippen zeigen
+    const v=versuch,p=e.target;setTimeout(()=>{if(v===versuch&&kacheln.has(p)&&p.getPlayerState()===3)kachel(p)},8000);
+  }
   if(!unlocking||e.data!==1||e.target.probe)return;
   if(kacheln.delete(e.target)){ // angetippt und damit freigeschaltet
     e.target.pauseVideo();e.target.getIframe().style.visibility='hidden';
@@ -509,7 +512,7 @@ const kacheln=new Set(); // Player, die noch angetippt werden müssen
 function kachel(p){const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])}
 function alleTippen(){
   uncover();$('screen').classList.add('kacheln');
-  $('unlockmsg').textContent=alle.length<3?'Noch einmal auf ▶ tippen':`Jetzt noch auf alle ${alle.length>3?'drei':'zwei'} ▶ tippen`;
+  $('unlockmsg').textContent=alle.length<3?'Noch einmal ins Video tippen':`Jetzt noch jedes der ${alle.length>3?'drei':'zwei'} Videos antippen`;
   for(const f of document.querySelectorAll('#screen iframe'))f.style.visibility='hidden';
   for(const p of alle.slice(1)){p.getIframe().style.visibility='';kacheln.add(p);kachel(p)}
 }
