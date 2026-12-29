@@ -76,7 +76,8 @@ button:disabled{opacity:.3;cursor:default}
 .pl .n{font-family:var(--cond);font-size:clamp(24px,2.8vw,34px);letter-spacing:.08em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .goal{text-align:center;font-family:var(--serif);font-style:italic;color:var(--mut);display:flex;flex-direction:column;align-items:center}
 .screen{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;box-shadow:0 0 0 6px #000,0 20px 70px #000}
-#yt,#yt2,#yt3,#yt4,#yt5{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* etwas kleiner als .cover: bei krummen Pixelmaßen blieb sonst am Rand ein schmaler Streifen vom verdeckten Trailer sichtbar */
+#yt,#yt2,#yt3,#yt4,#yt5{position:absolute;left:3px;top:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none}
 .bar{position:absolute;left:0;right:0;background:#000;z-index:2}
 .bar.t{top:0;height:17%}.bar.b{bottom:0;height:15%}
 .cover{position:absolute;inset:0;z-index:3;background:var(--grain),#0b090a;display:grid;place-items:center;text-align:center;padding:20px}
