@@ -787,13 +787,13 @@ function playPoster(){
   if(loaded())reveal();else{cover('Moment…','Plakat wird geladen');sync()}
 }
 function reveal(){phase='playing';$('play').hidden=true;cover('Welcher Film?');tick();sync()}
-function tick(weiterlaufend){
+function tick(){
   if(art==='zoom'){zoomLauf();return}
   clearTimeout(timer);draw();
   if(step>=STEPS.length){phase='paused';stopProg();cover('Und?','Buzzern oder Auflösen');sync();return}
-  const ms=+$('dur').value*1000/STEPS.length,n=STEPS.length;
-  if(!weiterlaufend)startProg(ms*(n-step),step/n); // ein Balken für die ganze Zeit, nicht einer je Stufe
-  timer=setTimeout(()=>{step++;tick(true)},ms);
+  const ms=+$('dur').value*1000/STEPS.length;
+  startProg(ms); // ein eigener Balken je Stufe (Wunsch von Mathis)
+  timer=setTimeout(()=>{step++;tick()},ms);
 }
 function sharper(){ // eine Stufe überspringen
   if(!cur||!loaded()||(phase!=='playing'&&phase!=='paused')||fertig())return;
