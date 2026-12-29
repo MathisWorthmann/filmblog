@@ -176,7 +176,7 @@ function render(){
   let s='',sub='',live=false;
   if(!verbunden){s='Verbinde neu…'}
   else if(st.over){s=n[st.sieger]+' gewinnt';sub=st.endstand;row.append(btn('Neue Vorstellung','start','gold'))}
-  else if(st.unlocking){s='Kurz warten';sub='Am Fernseher einmal auf ▶ im Video tippen'}
+  else if(st.unlocking){s='Kurz warten';sub='Am Tablet auf die Filmklappe tippen'}
   else if(st.choosing){s='Gleich geht’s los';sub='Am Fernseher ein Quiz auswählen'}
   else if(!st.inGame){s='Gleich geht’s los';sub='Warte auf den Start am Fernseher';row.append(btn('Vorstellung beginnt','start','gold'))}
   else if(st.phase==='idle'){s='Bereit?';row.append(btn(pl?'Aufdecken':'Abspielen','play','gold'),btn('Anderer Film','next'))}

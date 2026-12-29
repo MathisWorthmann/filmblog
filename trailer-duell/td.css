@@ -107,12 +107,38 @@ button:disabled{opacity:.3;cursor:default}
 .unlockmsg{text-align:center;font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:clamp(24px,3vw,34px);color:var(--gold);margin:0 0 10px}
 .screen.unlock .bar{display:none}
 #screen.unlock:not(.probe) iframe{pointer-events:auto}
-/* mehrere Player nebeneinander zum Antippen */
-#screen.kacheln iframe{width:32%;height:60%;top:20%;border:2px solid var(--gold)}
-#screen.kacheln #yt{display:none}
-#screen.kacheln #yt2{left:1%}
-#screen.kacheln #yt3{left:34%}
-#screen.kacheln #yt4{left:67%}
+/* Filmklappe über den Playern: Tippen geht durch, nur oben und unten nicht (dort liegen YouTubes Links) */
+.klappe{position:absolute;inset:0;z-index:5;pointer-events:none;background:var(--grain),#0b090a;display:grid;place-items:center;transition:opacity .3s}
+.klappe[hidden]{display:none}
+.klappe::before,.klappe::after{content:'';position:absolute;left:0;right:0;height:22%;pointer-events:auto}
+.klappe::before{top:0}.klappe::after{bottom:0;height:12%}
+.klappe svg{position:absolute;left:5%;top:5%;width:90%;height:90%;overflow:visible}
+.kl-tafel{fill:#1b1719;stroke:var(--cream-dim);stroke-width:.8}
+.kl-streifen{fill:var(--gold)}
+.kl-linie{fill:none;stroke:var(--cream-dim);stroke-width:.8}
+.kl-arm{transform-box:fill-box;transform-origin:3% 100%;transform:rotate(var(--w,-24deg));transition:transform .15s}
+.kl-finger{opacity:0;transition:opacity .25s}
+.klappe.finger .kl-finger{opacity:1}
+.kl-hand{fill:var(--cream);stroke:#0b090a;stroke-width:1;stroke-linejoin:round}
+.kl-welle{fill:none;stroke:var(--gold);stroke-width:1}
+#kltext{font-family:var(--cond);font-size:19px;letter-spacing:.04em;text-transform:uppercase;fill:var(--cream)}
+.klappe.hilfe{opacity:.35}
+.klappe.zu .kl-arm{transform:none}
+@media(prefers-reduced-motion:no-preference){
+  .klappe.finger .kl-arm{animation:kl-wippen 1.4s ease-in-out infinite}
+  .klappe.finger .kl-hand{animation:kl-tippen 1.4s ease-in-out infinite}
+  .klappe.finger .kl-welle{animation:kl-welle 1.4s ease-out infinite}
+  .klappe.finger .kl-welle+.kl-welle{animation-delay:.2s}
+  .klappe.ruck #kltext{animation:kl-zahl .25s ease-out}
+  .klappe.zu .kl-arm{animation:kl-schlag .32s cubic-bezier(.5,0,1,.6)}
+  .klappe.zu svg{animation:kl-ruck .22s .3s}
+}
+@keyframes kl-zahl{from{opacity:0;transform:translateY(-3px)}}
+@keyframes kl-schlag{from{transform:rotate(-6deg)}35%{transform:rotate(-16deg)}}
+@keyframes kl-wippen{45%{transform:rotate(calc(var(--w,-24deg) + 4deg))}}
+@keyframes kl-tippen{0%,100%{transform:translate(1.5px,4px)}40%,55%{transform:none}}
+@keyframes kl-welle{0%,40%{transform:scale(.2);opacity:0}45%{opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes kl-ruck{30%{transform:translateY(1.2%)}60%{transform:translateY(-.6%)}}
 
 /* ---------- Auswahlseite ---------- */
 .wtitle{font-family:var(--cond);font-weight:400;text-transform:uppercase;letter-spacing:.05em;text-align:center;font-size:clamp(40px,6vw,68px);line-height:1;margin:40px 20px 0;color:var(--cream)}

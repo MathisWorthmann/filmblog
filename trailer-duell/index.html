@@ -75,13 +75,30 @@ if(new URLSearchParams(location.search).has('tv')){
   <div class="marquee" id="marquee">
     <div class="goal"><span id="goaltxt"></span><button id="quit" class="quiet">Beenden</button></div>
   </div>
-  <p class="unlockmsg" id="unlockmsg" hidden>Einmal auf ▶ im Video tippen, um den Ton freizuschalten</p>
+  <p class="unlockmsg" id="unlockmsg" hidden>Film ab! Tippt auf die Klappe</p>
   <div class="screen" id="screen">
     <div id="yt"></div><div id="yt2"></div><div id="yt3"></div><div id="yt4"></div><div id="yt5"></div>
     <canvas id="plakat" role="img" aria-label="Verpixeltes Filmplakat" hidden></canvas>
     <div class="bar t"></div><div class="bar b"></div>
     <div class="cover" id="cover"><div><div class="big" id="covbig">Bereit?</div><p id="covsub"></p></div></div>
     <div class="prog" id="prog"></div>
+    <div class="klappe" id="klappe" hidden>
+      <svg viewBox="0 -16 64 68" aria-hidden="true" focusable="false">
+        <rect class="kl-tafel" x="4" y="18" width="56" height="32" rx="2"/>
+        <path class="kl-streifen" d="M8 18h6l6 9h-6zM20 18h6l6 9h-6zM32 18h6l6 9h-6zM44 18h6l6 9h-6z"/>
+        <path class="kl-linie" d="M4 27h56"/>
+        <g class="kl-arm">
+          <rect class="kl-tafel" x="4" y="8" width="56" height="9" rx="1"/>
+          <path class="kl-streifen" d="M8 17h6l6-9h-6zM20 17h6l6-9h-6zM32 17h6l6-9h-6zM44 17h6l6-9h-6z"/>
+        </g>
+        <circle class="kl-streifen" cx="6" cy="17.5" r="1.8"/>
+        <text id="kltext" x="32" y="45.5" text-anchor="middle"></text>
+        <g class="kl-finger" transform="translate(51 37) scale(.65)">
+          <circle class="kl-welle" r="5"/><circle class="kl-welle" r="5"/>
+          <path class="kl-hand" d="M-2 1.5a2 2 0 0 1 4 0V9l6.6 1.5a3 3 0 0 1 2.3 3.4l-1 5.6a3.5 3.5 0 0 1-3.4 2.9H1.2a4 4 0 0 1-3.1-1.5l-6-7.3a1.9 1.9 0 0 1 2.7-2.6L-2 13.6z"/>
+        </g>
+      </svg>
+    </div>
   </div>
   <div class="unten">
   <div class="buzz" id="buzz"></div>
@@ -177,23 +194,23 @@ setAnzahl(2);
 
 window.onYouTubeIframeAPIReady=()=>{
   const neu=(id,fertig)=>new YT.Player(id,{host:'https://www.youtube-nocookie.com',playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1},
-    events:{onReady:fertig,onError:e=>kacheln.has(e.target)?kachel(e.target):einfach?e.target===player&&onErr():spurFehler(e.target),onStateChange:e=>{if(e.data===1)e.target.seitAn=performance.now();onState(e)},
+    events:{onReady:fertig,onError:e=>kacheln.has(e.target)?nochmalTippen(e.target):einfach?e.target===player&&onErr():spurFehler(e.target),onStateChange:e=>{if(e.data===1)e.target.seitAn=performance.now();onState(e)},
       // Browser blockiert den Start (z. B. iPad, Stromsparmodus): Ton-Freigabe per Tippen im Player wiederholen
       onAutoplayBlocked:()=>{if(unlocking||!TOUCH)return;einfachWeiter();clearTimeout(timer);clearInterval(waitIv);stopProg();unlocked=false;startUnlock();sync()}}});
   const dazu=(id,fertig)=>neu(id,e=>{if(gebremst){e.target.destroy();return}alle.push(e.target);if(fertig)fertig()});
-  const los=()=>{if(alle.length<(TV?1:2)||ready)return;ready=true;alle.sort((a,b)=>a.getIframe().id<b.getIframe().id?-1:1);player=alle[0];if($('game').hidden||plakat())return;
-    if(unlocking)nachVorn(),player.cueVideoById(vid);else newRound()};
+  const los=()=>{if(alle.length<(TV||spaet?1:TOUCH?4:2)||ready)return;ready=true;alle.sort((a,b)=>a.getIframe().id<b.getIframe().id?-1:1);player=alle[0];if($('game').hidden||plakat())return;
+    if(unlocking)filmstart();else newRound()};
+  let spaet=false;
   dazu('yt',los);
   // Fernseher: bis zu drei Helfer, einer nach jedem Schnipsel. Der erste Start wartet dadurch nie auf sie.
   if(TV){const ids=['yt2','yt3','yt4'];holeHelfer=()=>{const id=ids.shift();if(id&&!gebremst)dazu(id)};return}
-  dazu('yt2',los);
-  // Tablets: zwei weitere Player, freigeschaltet werden sie mit dem zweiten (siehe tonProbe)
-  if(TOUCH){for(const id of ['yt3','yt4'])neu(id,e=>{if(!unlocked)rest.push(e.target)});return}
+  if(TOUCH)neu('yt2',e=>{if(!ready){alle.push(e.target);los()}});else dazu('yt2',los);
+  // Tablets: vier Player, jeder braucht ein eigenes Tippen (siehe filmstart). Was nach 6 Sekunden fehlt, bleibt weg.
+  if(TOUCH){for(const id of ['yt3','yt4'])neu(id,e=>{if(!ready){alle.push(e.target);los()}});setTimeout(()=>{if(alle.length){spaet=true;los()}},6000);return}
   holeHelfer=()=>{holeHelfer=()=>{};for(const id of ['yt3','yt4','yt5'])dazu(id)}; // erst wenn der erste Trailer läuft, damit er schnell da ist
 };
 
 const alle=[]; // alle fertigen Player: einer zeigt, am PC lädt einer den nächsten Trailer, der Rest hilft bei „+3 Sekunden“ und „Nochmal“
-const rest=[]; // Tablet: noch nicht freigeschaltete Player
 let holeHelfer=()=>{};
 // Fernseher: Stockt das Bild, bleiben höchstens zwei Player, beim nächsten Mal nur einer (Pause-Knopf dann bei
 // „+3 Sekunden“ und „Nochmal“ kurz zu sehen). Kommt ein Trailer oder Helfer nicht in Gang, gleich nur einer.
@@ -487,74 +504,62 @@ function playTouch(fresh){
     waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-clipStart)<1.5,()=>run(clipLen*1000));
   });
 }
-// Einmalige Ton-Freigabe: ein Trailer, der nicht abgefragt wird, wird per Tippen im Player gestartet
-let versuch=0; // zählt hoch, sobald eine laufende Ton-Probe nicht mehr gilt
+// Einmalige Ton-Freigabe auf Tablets: iPads erlauben Ton nur in einem Player, der selbst angetippt wurde. Deshalb liegt
+// eine Filmklappe über den Playern, die das Tippen durchlässt: „3, 2, 1, Action!“, jeder Tipp startet den nächsten Player.
+// Beim letzten geht die Klappe zu und es wird geprüft, ob das Gerät das spätere Lautschalten erlaubt.
+let versuch=0; // zählt hoch, sobald eine laufende Freigabe nicht mehr gilt
+let reihe=[],hilfeT=null,fingerT=null; // Player, die noch angetippt werden müssen
+const kacheln=new Set(); // Player, die noch nicht gelaufen sind
+const TIPP=$('unlockmsg').textContent;
 function freiAus(){
-  versuch++;unlocking=false;kacheln.clear();$('screen').classList.remove('unlock','kacheln','probe');
-  $('unlockmsg').hidden=true;$('unlockmsg').textContent=TIPP;
-  for(const p of [...alle,...rest]){p.probe=false;p.getIframe().style.visibility=''}
+  versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);clearTimeout(fingerT);$('screen').classList.remove('unlock','probe');
+  $('unlockmsg').hidden=$('klappe').hidden=true;for(const p of alle)p.probe=false;
 }
 function startUnlock(){
-  freiAus();unlocking=true;nachVorn();const u=pickFilm();seen.add(u.id);cur=null;vid=u.v[Math.floor(Math.random()*u.v.length)];phase='idle';
-  $('screen').classList.add('unlock');$('cover').hidden=true;$('unlockmsg').hidden=false;$('buzz').hidden=true;$('rctl').hidden=true;
-  if(ready)player.cueVideoById(vid);
+  freiAus();unlocking=true;cur=null;phase='idle';
+  $('screen').classList.add('unlock');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
+  $('unlockmsg').textContent=TIPP;$('unlockmsg').hidden=$('klappe').hidden=false;$('klappe').className='klappe';$('klappe').style.removeProperty('--w');$('kltext').textContent='…';
+  if(ready)filmstart();
 }
+function kachel(p){const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])} // ein Trailer, der nicht abgefragt wird
+function filmstart(){for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
+function schritt(){
+  clearTimeout(hilfeT);clearTimeout(fingerT);const n=reihe.length,k=$('klappe');
+  k.className='klappe'+(n?'':' zu');$('unlockmsg').textContent=TIPP;
+  if(!n)return;
+  $('kltext').textContent=n>1?n-1:'Action!';
+  for(const p of alle)p.getIframe().style.zIndex=p===reihe[0]?1:0;
+  k.style.setProperty('--w',-24*n/alle.length+'deg'); // mit jedem Tippen geht die Klappe ein Stück weiter zu
+  void k.offsetWidth;k.classList.add(n<alle.length?'ruck':'finger');
+  if(n<alle.length)fingerT=setTimeout(()=>k.classList.add('finger'),2500); // tippender Finger: am Anfang und wenn nichts passiert
+  hilfeT=setTimeout(()=>{k.classList.add('hilfe');$('unlockmsg').textContent='Bitte auf ▶ im Video tippen'},12000); // kommt kein Tippen an, den Player zeigen
+}
+function nochmalTippen(p){kachel(p);if(!reihe.includes(p)){reihe.push(p);schritt()}} // Trailer lädt nicht: anderen nehmen
 function onState(e){
-  if(e.data===3&&kacheln.has(e.target)){ // lädt nach dem Tippen nicht: anderen Trailer zum Antippen zeigen
-    const v=versuch,p=e.target;setTimeout(()=>{if(v===versuch&&kacheln.has(p)&&p.getPlayerState()===3)kachel(p)},8000);
+  const p=e.target;
+  if(!unlocking||p.probe||!kacheln.has(p)||(e.data!==1&&e.data!==3))return;
+  if(reihe.includes(p)){
+    reihe.splice(reihe.indexOf(p),1);schritt();
+    const v=versuch;setTimeout(()=>{if(v===versuch&&kacheln.has(p)&&!reihe.includes(p))nochmalTippen(p)},8000);
   }
-  if(!unlocking||e.data!==1||e.target.probe)return;
-  if(kacheln.delete(e.target)){ // angetippt und damit freigeschaltet
-    e.target.pauseVideo();e.target.getIframe().style.visibility='hidden';
-    if(!kacheln.size)fertigFrei();
-    return;
-  }
-  if(kacheln.size||e.target!==player)return;
-  if(alle.length>1){tonProbe(player);return}
-  freigegeben();
+  if(e.data===1){kacheln.delete(p);p.pauseVideo();if(!kacheln.size)tonProbe()}
 }
-function freigegeben(){
-  unlocking=false;unlocked=true;try{player.pauseVideo()}catch{}
-  $('screen').classList.remove('unlock');$('unlockmsg').hidden=true;$('unlockmsg').textContent=TIPP;newRound();
+function freigegeben(){freiAus();unlocked=true;try{player.pauseVideo()}catch{}newRound()}
+function tonProbe(){ // bleibt ein stumm laufender Trailer beim Lautschalten an?
+  const v=versuch,p=player=alle[0];nachVorn();
+  if(alle.length<2){setTimeout(()=>{if(v===versuch)freigegeben()},700);return}
+  p.probe=true;p.mute();p.playVideo();$('screen').classList.add('probe'); // weiteres Tippen würde anhalten
+  const ende=performance.now()+8000,iv=setInterval(()=>{
+    if(v!==versuch){clearInterval(iv);return}
+    if(p.getPlayerState()!==1&&performance.now()<ende)return;
+    clearInterval(iv);if(p.getPlayerState()===1)p.unMute();
+    setTimeout(()=>{
+      if(v!==versuch)return;
+      if(p.getPlayerState()===1&&!p.isMuted())einfach=false;else einfachWeiter();
+      freigegeben();
+    },700);
+  },100);
 }
-// Manche Geräte (v. a. iPad) halten ein Video an, wenn es ohne Tippen laut geschaltet wird. Gleich nach dem Tippen im
-// Player prüfen, ob das hier so ist. Der zweite Player braucht ein eigenes Tippen.
-const TIPP=$('unlockmsg').textContent;
-function tonProbe(p){
-  const v=versuch;
-  hoeren(p,ok=>{
-    if(!ok){einfachWeiter();freigegeben();return}
-    // Vielleicht dürfen die anderen auch ohne Tippen laut werden
-    const q=alle[1];cover('Moment…','');q.loadVideoById({videoId:vid,startSeconds:3});q.mute();q.probe=true;
-    const ende=performance.now()+4000,iv=setInterval(()=>{
-      if(v!==versuch){clearInterval(iv);return}
-      if(q.getPlayerState()!==1&&performance.now()<ende)return;
-      clearInterval(iv);
-      if(q.getPlayerState()!==1){q.probe=false;alle.push(...rest.splice(0));alleTippen();return}
-      hoeren(q,frei=>{alle.push(...rest.splice(0));if(frei)fertigFrei();else alleTippen()});
-    },100);
-  });
-}
-const kacheln=new Set(); // Player, die noch angetippt werden müssen
-function kachel(p){const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])}
-function alleTippen(){
-  uncover();$('screen').classList.add('kacheln');
-  $('unlockmsg').textContent=alle.length<3?'Noch einmal ins Video tippen':`Jetzt noch jedes der ${alle.length>3?'drei':'zwei'} Videos antippen`;
-  for(const f of document.querySelectorAll('#screen iframe'))f.style.visibility='hidden';
-  for(const p of alle.slice(1)){p.getIframe().style.visibility='';kacheln.add(p);kachel(p)}
-}
-function hoeren(p,fn){ // bleibt der stumm laufende Trailer beim Lautschalten an?
-  const v=versuch;p.probe=true;p.mute();$('screen').classList.add('probe'); // weiteres Tippen würde anhalten
-  setTimeout(()=>{if(v===versuch&&p.getPlayerState()!==2)p.unMute()},400);
-  setTimeout(()=>{
-    if(v!==versuch)return;
-    p.probe=false;$('screen').classList.remove('probe');
-    const ok=p.getPlayerState()!==2&&!p.isMuted();p.pauseVideo();fn(ok);
-  },1200);
-}
-function fertigFrei(){
-  $('screen').classList.remove('kacheln');for(const p of alle)p.getIframe().style.visibility='';
-  einfach=false;player=alle[0];nachVorn();freigegeben()}
 // Zurück zum einfachen Ablauf, der bisherige Player bleibt vorn
 function einfachWeiter(){
   if(einfach&&alle.length<2)return;
