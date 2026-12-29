@@ -280,7 +280,7 @@ const TV=document.documentElement.classList.contains('tv'); // Fernseher-App: Au
 const TOUCH=!TV&&(/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
 let unlocked=!TOUCH,unlocking=false,durs={};
 // Einfacher Ablauf mit einem Player, YouTubes Pause-Knopf ist dabei kurz zu sehen. Gilt auf Touch-Geräten, bis geprüft ist,
-// dass sie einen stumm vorlaufenden Trailer laut schalten können (siehe tonProbe), und wieder, sobald das nicht mehr klappt
+// dass sie einen stumm vorlaufenden Trailer laut schalten können (siehe filmstart), und wieder, sobald das nicht mehr klappt
 let einfach=TOUCH;
 let player,ready=false,score=[0,0,0,0],cur=null,vid=null,clipStart=0,clipLen=5,timer=null,phase='idle',locked=new Set(),winner=null;
 const peeked=new Set(); // wer sich in dieser Runde den Titel am Handy hat zeigen lassen
@@ -600,14 +600,14 @@ function playTouch(fresh){
 }
 // Einmalige Ton-Freigabe auf Tablets: iPads erlauben Ton nur in einem Player, der selbst angetippt wurde. Deshalb liegt
 // eine Filmklappe über den Playern, die das Tippen durchlässt: „3, 2, 1, Action!“, jeder Tipp startet den nächsten Player.
-// Beim letzten geht die Klappe zu und es wird geprüft, ob das Gerät das spätere Lautschalten erlaubt.
+// Beim letzten geht die Klappe zu.
 let versuch=0; // zählt hoch, sobald eine laufende Freigabe nicht mehr gilt
 let reihe=[],hilfeT=null,fingerT=null; // Player, die noch angetippt werden müssen
 const kacheln=new Set(); // Player, die noch nicht gelaufen sind
 const TIPP=$('unlockmsg').textContent;
 function freiAus(){
-  versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);clearTimeout(fingerT);$('screen').classList.remove('unlock','probe');
-  $('unlockmsg').hidden=$('klappe').hidden=true;for(const p of alle)p.probe=false;
+  versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);clearTimeout(fingerT);$('screen').classList.remove('unlock','zu');
+  $('unlockmsg').hidden=$('klappe').hidden=true;
 }
 // Ton zur Filmklappe. Das Tippen auf die Klappe landet im YouTube-Player und zählt für die Seite nicht als Geste,
 // deshalb wird der Ton schon beim Tippen auf der Auswahl- und Startseite freigeschaltet.
@@ -630,12 +630,14 @@ function klappTon(){
 }
 function startUnlock(){
   freiAus();unlocking=true;cur=null;phase='idle';
-  $('screen').classList.add('unlock','probe');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
+  $('screen').classList.add('unlock','zu');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
   $('unlockmsg').textContent=TIPP;$('unlockmsg').hidden=$('klappe').hidden=false;$('klappe').className='klappe';$('klappe').style.removeProperty('--w');$('kltext').textContent='…';
   if(ready)filmstart();
 }
-function kachel(p){p.kachelAb=performance.now();const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])} // ein Trailer, der nicht abgefragt wird
-function filmstart(){$('screen').classList.remove('probe');for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
+// ein Trailer, der nicht abgefragt wird. Stumm: Das Tippen gibt den Player trotzdem frei, und vor dem ersten Schnipsel ist nichts zu hören.
+// Nur im einfachen Ablauf mit einem Player bleibt der Ton an: Hat das Gerät schon einmal blockiert, gilt das Tippen so sicher auch für den Ton
+function kachel(p){p.kachelAb=performance.now();const u=pickFilm();seen.add(u.id);if(alle.length>1)p.mute();else p.unMute();p.cueVideoById(u.v[0])}
+function filmstart(){$('screen').classList.remove('zu');for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
 function schritt(){
   clearTimeout(hilfeT);clearTimeout(fingerT);const n=reihe.length,k=$('klappe');
   k.className='klappe'+(n?'':' zu');$('unlockmsg').textContent=TIPP;
@@ -650,30 +652,20 @@ function schritt(){
 function nochmalTippen(p){kachel(p);if(!reihe.includes(p)){reihe.push(p);schritt()}} // Trailer lädt nicht: anderen nehmen
 function onState(e){
   const p=e.target;
-  if(!unlocking||p.probe||!kacheln.has(p)||![1,2,3].includes(e.data))return;
+  if(!unlocking||!kacheln.has(p)||![1,2,3].includes(e.data))return;
   if(performance.now()-p.kachelAb<400||(e.data===2&&reihe.includes(p)))return; // Nachzügler von vorher, kein Tippen
   if(reihe.includes(p)){
     reihe.splice(reihe.indexOf(p),1);schritt();
     const v=versuch;setTimeout(()=>{if(v===versuch&&kacheln.has(p)&&!reihe.includes(p))nochmalTippen(p)},8000);
   }
   if(e.data<3){ // läuft, oder ein schnelles zweites Tippen hat ihn schon wieder angehalten
-    kacheln.delete(p);p.pauseVideo();if(!kacheln.size)tonProbe()}
+    kacheln.delete(p);p.pauseVideo();if(!kacheln.size)abschluss()}
 }
 function freigegeben(){freiAus();unlocked=true;try{player.pauseVideo()}catch{}newRound()}
-function tonProbe(){ // bleibt ein stumm laufender Trailer beim Lautschalten an?
-  const v=versuch,p=player=alle[0];nachVorn();
-  if(alle.length<2){setTimeout(()=>{if(v===versuch)freigegeben()},700);return}
-  p.probe=true;p.mute();p.playVideo();$('screen').classList.add('probe'); // weiteres Tippen würde anhalten
-  const ende=performance.now()+8000,iv=setInterval(()=>{
-    if(v!==versuch){clearInterval(iv);return}
-    if(p.getPlayerState()!==1&&performance.now()<ende)return;
-    clearInterval(iv);if(p.getPlayerState()===1)p.unMute();
-    setTimeout(()=>{
-      if(v!==versuch)return;
-      if(p.getPlayerState()===1&&!p.isMuted())einfach=false;else einfachWeiter();
-      freigegeben();
-    },700);
-  },100);
+function abschluss(){ // kurz warten, damit man die Klappe zugehen sieht. Hält das Gerät später beim Lautschalten an, merkt es run()
+  const v=versuch;player=alle[0];nachVorn();einfach=alle.length<2;
+  $('screen').classList.add('zu'); // weiteres Tippen würde anhalten
+  setTimeout(()=>{if(v===versuch)freigegeben()},900);
 }
 // Zurück zum einfachen Ablauf, der bisherige Player bleibt vorn
 function einfachWeiter(){
