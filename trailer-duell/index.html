@@ -120,6 +120,7 @@ if(new URLSearchParams(location.search).has('tv')){
 </span>
     </a>
   </div>
+  <p class="small" id="ytinfo" hidden>Beim Trailer-Duell werden gleich nach dem Auswählen Trailer von YouTube geladen.</p>
   <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
 </section>
 
@@ -292,11 +293,11 @@ window.onYouTubeIframeAPIReady=()=>{
       onAutoplayBlocked:()=>{if(unlocking||!TOUCH)return;einfachWeiter();clearTimeout(timer);clearInterval(waitIv);stopProg();unlocked=false;startUnlock();sync()}}});
   const dazu=(id,fertig)=>neu(id,e=>{if(gebremst){e.target.destroy();return}alle.push(e.target);if(fertig)fertig()});
   const los=()=>{if(alle.length<(TV||spaet?1:TOUCH?4:2)||ready)return;ready=true;alle.sort((a,b)=>a.getIframe().id<b.getIframe().id?-1:1);player=alle[0];if($('game').hidden||plakat())return;
-    if(unlocking)filmstart();else newRound()};
+    if(unlocking)filmstart();else{const g=gleich;gleich=false;newRound();if(g)play(true)}};
   let spaet=false;
   dazu('yt',los);
-  // Fernseher: bis zu drei Helfer, einer nach jedem Schnipsel. Der erste Start wartet dadurch nie auf sie.
-  if(TV){const ids=['yt2','yt3','yt4'];holeHelfer=()=>{const id=ids.shift();if(id&&!gebremst)dazu(id)};return}
+  // Fernseher: bis zu drei Helfer, einzeln nacheinander (siehe ausbauen). Der erste Start wartet dadurch nie auf sie.
+  if(TV){const ids=['yt2','yt3','yt4'];holeHelfer=()=>{const id=ids.shift();if(id&&!gebremst){bauBis=Infinity;dazu(id,()=>{bauBis=performance.now()+1500})}};return}
   if(TOUCH)neu('yt2',e=>{if(!ready){alle.push(e.target);los()}});else dazu('yt2',los);
   // Tablets: vier Player, jeder braucht ein eigenes Tippen (siehe filmstart). Was nach 6 Sekunden fehlt, bleibt weg.
   if(TOUCH){for(const id of ['yt3','yt4'])neu(id,e=>{if(!ready){alle.push(e.target);los()}});setTimeout(()=>{if(alle.length){spaet=true;los()}},6000);return}
@@ -307,7 +308,7 @@ const alle=[]; // alle fertigen Player: einer zeigt, am PC lädt einer den näch
 let holeHelfer=()=>{};
 // Fernseher: Stockt das Bild, bleiben höchstens zwei Player, beim nächsten Mal nur einer (Pause-Knopf dann bei
 // „+3 Sekunden“ und „Nochmal“ kurz zu sehen). Kommt ein Trailer oder Helfer nicht in Gang, gleich nur einer.
-let gebremst=false,wacht=null,takt=performance.now(),haenger=0,pannen=0;
+let gebremst=false,wacht=null,takt=performance.now(),haenger=0,hakte=0,pannen=0;
 function kuerzen(n){
   gebremst=true;wacht=null;haenger=pannen=0;
   if(n<2&&folge&&folge.p!==player)folge=null;
@@ -319,15 +320,38 @@ const zuLangsam=()=>kuerzen(alle.length>2?2:1);
 function wachen(){ // alle 100 ms
   const n=performance.now(),luecke=n-takt;takt=n;
   if(!TV||alle.length<2||document.hidden)return;
-  if(luecke>500&&luecke<5000&&++haenger>2){zuLangsam();return} // das ganze Gerät ruckelt
+  if(luecke>500&&luecke<5000&&n>bauBis&&(phase==='playing'||phase==='loading')){ // das ganze Gerät ruckelt, dreimal kurz nacheinander
+    haenger=n-hakte<30000?haenger+1:1;hakte=n;if(haenger>2){zuLangsam();return}
+  }
   if(phase==='loading'&&clipStart==null&&akt&&!akt.bereit&&n-akt.seit>6000){kuerzen(1);return} // Start dauert zu lange
-  if(phase!=='playing'){wacht=null;return}
+  if(phase!=='playing'||n<bauBis){wacht=null;return}
   let t;try{t=player.getCurrentTime()}catch{return}
   if(!wacht||wacht.p!==player||wacht.seit!==clipAb){wacht={p:player,seit:clipAb,n,t};return}
   if((n-wacht.n)/1000-(t-wacht.t)>.6)zuLangsam(); // der sichtbare Trailer bleibt zurück
 }
 let clipAb=0;
 setInterval(wachen,100);
+// Fernseher: Der erste Trailer lädt schon, während auf der Startseite Namen und Spielerzahl eingestellt werden, und danach
+// die Helfer. #game liegt dafür unsichtbar hinter der Startseite (Klasse vorab), denn versteckte Player laufen nicht verlässlich.
+let bauBis=0; // bis dahin entsteht ein weiterer Player, die Seite darf dabei haken
+const vorab=()=>TV&&apiLoaded&&!plakat()&&!$('start').hidden;
+function vorladen(){
+  if(!TV)return;
+  const an=vorab(),g=$('game');
+  if(an!==g.classList.contains('vorab')){g.classList.toggle('vorab',an);if(!an&&g.hidden){spurenAus();cur=null}}
+  if(!an||!ready)return;
+  clipLen=+$('len').value;
+  if(!akt){phase='idle';clipStart=null;akt={p:player,vorab:true};spurFilm(akt);nachVorn()}
+}
+function ausbauen(){ // Helfer dazuholen, sobald der erste Trailer läuft, und nie, während gleich etwas zu sehen ist
+  if(!TV||!akt||phase==='playing'||phase==='loading'||performance.now()<bauBis)return;
+  if(clipStart==null&&(!akt.bereit||performance.now()-akt.seit<(vorab()?0:KNOPF)))return;
+  if(!folge&&alle.length>2&&phase!=='solved'){ // der dritte Player lädt schon den nächsten Film
+    const p=alle.findLast(p=>p!==player);
+    schleifen=schleifen.filter(l=>l.p!==p);folge=spurStarten(p);return;
+  }
+  holeHelfer();
+}
 // ---------- PC: zwei Player im Wechsel ----------
 // YouTubes Player zeigt nach jedem Start und Sprung einige Sekunden einen Pause-Knopf in der Bildmitte, abschalten
 // lässt er sich nicht. Deshalb läuft der nächste Trailer schon während der laufenden Runde stumm und verdeckt.
@@ -337,7 +361,7 @@ function spurStarten(p){const sp={p};spurFilm(sp);return sp}
 function spurFilm(sp){sp.film=pickFilm();sp.tries=[...sp.film.v].sort(()=>Math.random()-.5);if(sp===akt)cur=sp.film;spurLaden(sp)}
 function spurLaden(sp){
   if(sp===akt){schleifenAus();clipStart=null}
-  sp.vid=sp.tries.shift();sp.bereit=false;sp.start=abAnfang()?2:10+Math.random()*60; // gleich an der Startstelle laden, spart einen Sprung
+  sp.vid=sp.tries.shift();sp.bereit=false;sp.anfang=abAnfang();sp.start=abAnfang()?2:10+Math.random()*60; // gleich an der Startstelle laden, spart einen Sprung
   sp.seit=performance.now();
   if(!sp.vid){seen.add(sp.film.id);spurFilm(sp);return}
   if(sp===akt)vid=sp.vid;
@@ -354,7 +378,7 @@ function spurFehler(p){
 // Vorläufe laufen in Zeitlupe: Sie bleiben in Bewegung (kein Knopf) und trotzdem fast an derselben Stelle
 const vorTempo=sp=>sp===akt&&phase==='loading'?1:LANG;
 function spurSprung(sp,d){
-  sp.start=abAnfang()?2:Math.max(6,d*(0.12+Math.random()*0.55));
+  sp.anfang=abAnfang();sp.start=sp.anfang?2:Math.max(6,d*(0.12+Math.random()*0.55));
   if(sp.start>d-15)sp.start=Math.max(0,d*0.2);
   sp.bereit=false;sp.seit=sp.p.seitAn=performance.now();sp.p.seekTo(sp.start,true);sp.p.playVideo();
 }
@@ -364,15 +388,17 @@ function spurPflege(sp){
   if(!sp.bereit&&performance.now()-sp.seit>15000){spurLaden(sp);return} // hängt: nächsten Trailer nehmen
   if(!url||!url.includes(sp.vid)||!(d>0))return; // noch das vorige Video
   if(d<15){spurLaden(sp);return} // zu kurz für ein Rätsel
+  if(sp.anfang!==abAnfang()){spurSprung(sp,d);return} // auf der Startseite umgestellt
   if(!sp.bereit&&st===1&&t>=sp.start-3&&t<sp.start+15){sp.bereit=true;if(sp===akt&&!TV)holeHelfer()}
   if(st===1)tempo(sp.p,vorTempo(sp));
   if(st===2&&performance.now()-sp.p.seitAn>1500){sp.p.seitAn=performance.now();sp.p.playVideo()} // vom Gerät angehalten, z. B. beim App-Wechsel
   const ende=abAnfang()?Math.min(8,d-10):d-10; // Reserve für den längsten Schnipsel
   if(st===0||(st===1&&t>ende)||(!sp.bereit&&sp.start>ende))spurSprung(sp,d);
 }
-setInterval(()=>{if(ready&&!einfach&&!plakat()&&!$('game').hidden){spurPflege(akt);spurPflege(folge);vorbereiten()}},100);
+setInterval(()=>{vorladen();if(ready&&!einfach&&!plakat()&&(!$('game').hidden||vorab())){spurPflege(akt);spurPflege(folge);vorbereiten();ausbauen()}},100);
 function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere lädt den übernächsten Trailer
   if(!ready){cur=null;return}
+  if(akt&&akt.vorab){akt.vorab=false;return} // läuft seit der Startseite
   const frei=akt&&akt.p;
   if(folge){akt=folge;folge=null;cur=akt.film}else{akt={p:player};spurFilm(akt)}
   player=akt.p;vid=akt.vid;
@@ -388,7 +414,7 @@ const ruhe=()=>{try{
   else{wunsch=null;merkeStelle();einreihen(player)}
 }catch{}};
 
-let apiLoaded=false;
+let apiLoaded=false,gleich=false; // gleich: „Abspielen“ wurde schon gedrückt, bevor YouTube bereit war
 function loadApi(){if(apiLoaded)return;apiLoaded=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
 
 function cover(big,sub){$('cover').hidden=false;$('covbig').textContent=big;$('covsub').textContent=sub||''}
@@ -406,7 +432,7 @@ function pickFilm(){
 function newRound(){
   if(siegT){finish();return} // Spiel ist entschieden
   clearTimeout(timer);stopProg();
-  clearInterval(waitIv);schleifenAus();
+  clearInterval(waitIv);if(!(akt&&akt.vorab))schleifenAus();
   if(einfach||plakat())cur=pickFilm();else spurWechsel();
   locked.clear();clipStart=null;peeked.clear();
   $('judge').hidden=true;$('cpanel').hidden=true;$('sol').hidden=true;$('rctl').hidden=false;$('buzz').hidden=false;
@@ -430,7 +456,7 @@ function onErr(){ // Video nicht einbettbar oder gelöscht: nächsten Trailer pr
 }
 function play(fresh){
   if(plakat()){playPoster();return}
-  if(!ready||!cur){cover('Lädt…','YouTube-Player startet noch');return}
+  if(!ready||!cur){gleich=true;cover('Lädt…','Geht gleich los');return} // los() holt das Drücken nach
   clearTimeout(timer);phase='loading';cover('Achtung…','');
   if(einfach){playTouch(fresh);return}
   if(clipStart==null){ // Trailer läuft schon verdeckt: nach kurzer Pause ab der aktuellen Stelle zeigen
@@ -463,13 +489,13 @@ function schleifenAus(){
 // Noch bevor der erste Schnipsel läuft, gehen die Helfer mit dem Trailer mit und stehen dadurch bereit, sobald er endet
 function vorbereiten(){
   if(clipStart!=null||!akt||!akt.bereit||phase==='playing'||phase==='solved')return;
-  if(TV&&(alle.length<3||alter(akt.p)<KNOPF))return; // nichts darf dort den ersten Schnipsel bremsen
+  if(TV&&alter(akt.p)<KNOPF)return; // nichts darf dort den ersten Schnipsel bremsen
   const n=performance.now(),x=akt.p.getCurrentTime();
   helfer().forEach((p,i)=>{
     let l=schleifen.find(l=>l.p===p);
     if(!l)schleifen.push(l={p,r:i%2?'S':'T',vor:true});
     const soll=Math.max(0,x+(l.r==='T'?clipLen:0)-clipLen*LANG-NAH);
-    if(p.geladen!==vid){l.da=false;l.ab=n;p.mute();lade(p,vid,soll);return}
+    if(p.geladen!==vid){if(TV&&phase==='loading')return;l.da=false;l.ab=n;p.mute();lade(p,vid,soll);return}
     let t,st,url;try{t=p.getCurrentTime();st=p.getPlayerState();url=p.getVideoUrl()}catch{return}
     if(!url||!url.includes(vid))return;
     l.da=st===1&&Math.abs(t-soll)<.7;
@@ -565,7 +591,7 @@ function run(ms){
   if(TOUCH&&!einfach){const p=player;setTimeout(()=>{if(phase==='playing'&&p===player&&p.getPlayerState()===2){
     einfachWeiter();clearTimeout(timer);phase='paused';stopProg();cover('Nochmal bitte','Der Ton wurde vom Gerät angehalten');sync()}},700)}
   timer=setTimeout(()=>{
-    phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');ruhe();sync();if(TV)holeHelfer()},ms);
+    phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');ruhe();sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
   if(plakat()){sharper();return}
@@ -859,6 +885,8 @@ function route(){
   scrollTo(0,0);sync();
 }
 $('wplakat').hidden=!POOL.plakat.length;
+// Fernseher: schon die Wahl des Trailer-Duells lädt YouTube (steht dort dabei), damit der erste Film beim Start bereit ist
+if(TV){$('ytinfo').hidden=false;document.querySelector('#wahl a[href="#trailer"]').addEventListener('click',loadApi)}
 addEventListener('hashchange',route);
 
 $('go').onclick=()=>{
@@ -869,7 +897,7 @@ $('go').onclick=()=>{
   if(!plakat())loadApi();
   clipLen=+cfg.len;score=ALLE.map(()=>0);upd();
   for(const i of ALLE)$('sn'+(i+1)).textContent=$('bn'+(i+1)).textContent=PN(i);
-  $('goaltxt').textContent=`Erster bis ${cfg.goal}`;
+  gleich=false;$('goaltxt').textContent=`Erster bis ${cfg.goal}`;
   $('start').hidden=true;$('win').hidden=true;$('game').hidden=false;
   if(unlocked||plakat())newRound();else{startUnlock();sync()}
 };

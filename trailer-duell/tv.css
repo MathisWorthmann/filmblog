@@ -15,6 +15,7 @@
 .tv .pikto{--h:232px}
 .tv .pikto svg{transition:none}
 .tv .wahl .poster:focus{transform:scale(1.05)}
+.tv #ytinfo{margin:48px 0 0;text-align:center}
 
 /* Start: Plakat links, Handys rechts */
 .tv #start:not([hidden]){height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;align-items:center;padding:30px 60px}

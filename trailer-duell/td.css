@@ -226,6 +226,9 @@ button:disabled{opacity:.3;cursor:default}
 
 /* ---------- Trailer-Modus: alles passt ohne Scrollen auf den Bildschirm ---------- */
 #game.trailer{--unten:158px;--rest:calc(var(--unten) + 104px);max-width:none;height:100vh;height:100dvh;padding:12px 20px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+/* Fernseher: Player laden schon hinter der Startseite (vorladen), unsichtbar und in der späteren Größe */
+#game.vorab[hidden]{display:flex!important;position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none}
+#game.vorab>:not(.screen){display:none!important}
 .trailer .marquee{margin:0;flex:none}
 .trailer .pl .s{font-size:clamp(44px,8vh,72px)}
 .trailer .goal{line-height:1.2}
