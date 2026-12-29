@@ -6,13 +6,16 @@
 <title>Filmquiz</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
-<link rel="stylesheet" href="td.css">
 <script>
+// Stand der Seite an alle eigenen Dateien hängen: So holt der Browser nach einer Änderung nie altes CSS oder JS zum neuen HTML
+const V='?v='+Date.parse(document.lastModified);
+const datei=n=>document.write(n.endsWith('.css')?`<link rel="stylesheet" href="${n+V}">`:`<script src="${n+V}"><\/script>`);
+datei('td.css');
 // Fernseher-App (Android TV) lädt die Seite mit ?tv: größere Darstellung und Bedienung per Fernbedienung
 if(new URLSearchParams(location.search).has('tv')){
   document.documentElement.classList.add('tv');
   document.querySelector('meta[name=viewport]').content='width=1600';
-  document.write('<link rel="stylesheet" href="tv.css"><script defer src="tv.js"><\/script>');
+  datei('tv.css');document.write(`<script defer src="tv.js${V}"><\/script>`);
 }
 </script>
 </head>
@@ -136,10 +139,8 @@ if(new URLSearchParams(location.search).has('tv')){
   </div>
 </section>
 
-<script src="films.js"></script>
 <script src="lib/qrcode-generator-2.0.4.js"></script>
-<script src="lan.js"></script>
-<script src="namen.js"></script>
+<script>for(const n of ['films.js','lan.js','namen.js'])datei(n)</script>
 <script>
 {
 const $=id=>document.getElementById(id);
