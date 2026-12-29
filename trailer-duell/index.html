@@ -93,6 +93,10 @@ if(new URLSearchParams(location.search).has('tv')){
         </g>
         <circle class="kl-streifen" cx="6" cy="17.5" r="1.8"/>
         <text id="kltext" x="32" y="45.5" text-anchor="middle"></text>
+        <g class="kl-finger" transform="translate(51 37) scale(.65)">
+          <circle class="kl-welle" r="5"/><circle class="kl-welle" r="5"/>
+          <path class="kl-hand" d="M-2 1.5a2 2 0 0 1 4 0V9l6.6 1.5a3 3 0 0 1 2.3 3.4l-1 5.6a3.5 3.5 0 0 1-3.4 2.9H1.2a4 4 0 0 1-3.1-1.5l-6-7.3a1.9 1.9 0 0 1 2.7-2.6L-2 13.6z"/>
+        </g>
       </svg>
     </div>
   </div>
@@ -504,28 +508,30 @@ function playTouch(fresh){
 // eine Filmklappe über den Playern, die das Tippen durchlässt: „3, 2, 1, Action!“, jeder Tipp startet den nächsten Player.
 // Beim letzten geht die Klappe zu und es wird geprüft, ob das Gerät das spätere Lautschalten erlaubt.
 let versuch=0; // zählt hoch, sobald eine laufende Freigabe nicht mehr gilt
-let reihe=[],hilfeT=null; // Player, die noch angetippt werden müssen
+let reihe=[],hilfeT=null,fingerT=null; // Player, die noch angetippt werden müssen
 const kacheln=new Set(); // Player, die noch nicht gelaufen sind
 const TIPP=$('unlockmsg').textContent;
 function freiAus(){
-  versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);$('screen').classList.remove('unlock','probe');
+  versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);clearTimeout(fingerT);$('screen').classList.remove('unlock','probe');
   $('unlockmsg').hidden=$('klappe').hidden=true;for(const p of alle)p.probe=false;
 }
 function startUnlock(){
   freiAus();unlocking=true;cur=null;phase='idle';
   $('screen').classList.add('unlock');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
-  $('unlockmsg').textContent=TIPP;$('unlockmsg').hidden=$('klappe').hidden=false;$('klappe').className='klappe';$('kltext').textContent='…';
+  $('unlockmsg').textContent=TIPP;$('unlockmsg').hidden=$('klappe').hidden=false;$('klappe').className='klappe';$('klappe').style.removeProperty('--w');$('kltext').textContent='…';
   if(ready)filmstart();
 }
 function kachel(p){const u=pickFilm();seen.add(u.id);p.cueVideoById(u.v[0])} // ein Trailer, der nicht abgefragt wird
 function filmstart(){for(const p of alle){kacheln.add(p);kachel(p)}reihe=[...alle];schritt()}
 function schritt(){
-  clearTimeout(hilfeT);const n=reihe.length,k=$('klappe');
+  clearTimeout(hilfeT);clearTimeout(fingerT);const n=reihe.length,k=$('klappe');
   k.className='klappe'+(n?'':' zu');$('unlockmsg').textContent=TIPP;
   if(!n)return;
   $('kltext').textContent=n>1?n-1:'Action!';
   for(const p of alle)p.getIframe().style.zIndex=p===reihe[0]?1:0;
-  if(n<alle.length){void k.offsetWidth;k.classList.add('ruck')}
+  k.style.setProperty('--w',-24*n/alle.length+'deg'); // mit jedem Tippen geht die Klappe ein Stück weiter zu
+  void k.offsetWidth;k.classList.add(n<alle.length?'ruck':'finger');
+  if(n<alle.length)fingerT=setTimeout(()=>k.classList.add('finger'),2500); // tippender Finger: am Anfang und wenn nichts passiert
   hilfeT=setTimeout(()=>{k.classList.add('hilfe');$('unlockmsg').textContent='Bitte auf ▶ im Video tippen'},12000); // kommt kein Tippen an, den Player zeigen
 }
 function nochmalTippen(p){kachel(p);if(!reihe.includes(p)){reihe.push(p);schritt()}} // Trailer lädt nicht: anderen nehmen

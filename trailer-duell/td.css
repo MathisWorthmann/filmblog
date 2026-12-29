@@ -116,17 +116,28 @@ button:disabled{opacity:.3;cursor:default}
 .kl-tafel{fill:#1b1719;stroke:var(--cream-dim);stroke-width:.8}
 .kl-streifen{fill:var(--gold)}
 .kl-linie{fill:none;stroke:var(--cream-dim);stroke-width:.8}
-.kl-arm{transform-box:fill-box;transform-origin:3% 100%;transform:rotate(-24deg)}
+.kl-arm{transform-box:fill-box;transform-origin:3% 100%;transform:rotate(var(--w,-24deg));transition:transform .15s}
+.kl-finger{opacity:0;transition:opacity .25s}
+.klappe.finger .kl-finger{opacity:1}
+.kl-hand{fill:var(--cream);stroke:#0b090a;stroke-width:1;stroke-linejoin:round}
+.kl-welle{fill:none;stroke:var(--gold);stroke-width:1}
 #kltext{font-family:var(--cond);font-size:19px;letter-spacing:.04em;text-transform:uppercase;fill:var(--cream)}
 .klappe.hilfe{opacity:.35}
 .klappe.zu .kl-arm{transform:none}
 @media(prefers-reduced-motion:no-preference){
+  .klappe.finger .kl-arm{animation:kl-wippen 1.4s ease-in-out infinite}
+  .klappe.finger .kl-hand{animation:kl-tippen 1.4s ease-in-out infinite}
+  .klappe.finger .kl-welle{animation:kl-welle 1.4s ease-out infinite}
+  .klappe.finger .kl-welle+.kl-welle{animation-delay:.2s}
   .klappe.ruck #kltext{animation:kl-zahl .25s ease-out}
   .klappe.zu .kl-arm{animation:kl-schlag .32s cubic-bezier(.5,0,1,.6)}
   .klappe.zu svg{animation:kl-ruck .22s .3s}
 }
 @keyframes kl-zahl{from{opacity:0;transform:translateY(-3px)}}
-@keyframes kl-schlag{from{transform:rotate(-24deg)}30%{transform:rotate(-30deg)}}
+@keyframes kl-schlag{from{transform:rotate(-6deg)}35%{transform:rotate(-16deg)}}
+@keyframes kl-wippen{45%{transform:rotate(calc(var(--w,-24deg) + 4deg))}}
+@keyframes kl-tippen{0%,100%{transform:translate(1.5px,4px)}40%,55%{transform:none}}
+@keyframes kl-welle{0%,40%{transform:scale(.2);opacity:0}45%{opacity:1}100%{transform:scale(1.7);opacity:0}}
 @keyframes kl-ruck{30%{transform:translateY(1.2%)}60%{transform:translateY(-.6%)}}
 
 /* ---------- Auswahlseite ---------- */
