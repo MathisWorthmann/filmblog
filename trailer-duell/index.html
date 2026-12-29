@@ -434,11 +434,12 @@ const ZOOM0=.11; // Breite des ersten Ausschnitts im Verhältnis zum Plakat
 const fertig=()=>art==='zoom'?zoomP>=1:step>=STEPS.length;
 const cv=$('plakat'),cx=cv.getContext('2d');
 function loadPoster(){
-  step=0;zoomP=0;cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);
+  step=0;zoomP=0;stufen=[];cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);
   const wahl=$('art').value;art=wahl==='mix'?(Math.random()<.5?'pixel':'zoom'):wahl;
   $('more').textContent=art==='zoom'?'Weiter raus':'Schärfer';
   const im=new Image();img=im;im.referrerPolicy='no-referrer';im.crossOrigin='anonymous';
-  im.onload=()=>{if(im!==img)return;fails=0;const b=Math.min(1200,im.naturalWidth);cv.width=b;cv.height=Math.round(b*im.naturalHeight/im.naturalWidth);if(art==='zoom')ausschnitt();if(phase==='loading')reveal()};
+  im.onload=()=>{if(im!==img)return;fails=0;const b=Math.min(1200,im.naturalWidth,Math.ceil(cv.clientWidth*devicePixelRatio)||1200);cv.width=b; // nicht größer als am Bildschirm zu sehen
+    cv.height=Math.round(b*im.naturalHeight/im.naturalWidth);if(art==='zoom'){ausschnitt();verkleinern()}if(phase==='loading')reveal()};
   im.onerror=()=>{if(im!==img)return;
     if(++fails>=5){fails=0;img=null;phase='idle';cover('Keine Verbindung','Die Plakate lassen sich gerade nicht laden');sync();return}
     const go=phase==='loading';seen.add(cur.id);newRound();if(go)playPoster()};
@@ -462,17 +463,28 @@ function ausschnitt(){
   }catch{}
   [fx,fy]=gut[0];
 }
+// Plakat in halbierten Größen vorbereiten: So muss der Browser nicht in jedem Bild mehrere Megapixel herunterrechnen
+let stufen=[];
+function verkleinern(){
+  let w=Math.min(2000,img.naturalWidth),src=img;stufen=[];
+  do{
+    const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(w*img.naturalHeight/img.naturalWidth);
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
+    stufen.push(src=c);w/=2;
+  }while(w>=cv.width);
+}
 function drawZoom(){
-  const f=ZOOM0**(1-Math.min(1,zoomP)),W=img.naturalWidth,H=img.naturalHeight;
-  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
-  cx.drawImage(img,fx*W*(1-f),fy*H*(1-f),W*f,H*f,0,0,cv.width,cv.height);
+  const f=ZOOM0**(1-Math.min(1,zoomP));
+  const q=stufen.findLast(c=>c.width*f>=cv.width)||stufen[0],W=q.width,H=q.height; // kleinste Größe, die noch scharf ist
+  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='low';
+  cx.drawImage(q,fx*W*(1-f),fy*H*(1-f),W*f,H*f,0,0,cv.width,cv.height);
 }
 function zoomLauf(){
   cancelAnimationFrame(raf);zoomT=performance.now();
-  startProg(+$('dur').value*1000*(1-zoomP));
+  startProg(+$('dur').value*1000*(1-zoomP),zoomP);
   const bild=t=>{
     if(phase!=='playing'||art!=='zoom')return;
-    zoomP=Math.min(1,zoomP+Math.min(100,Math.max(0,t-zoomT))/(+$('dur').value*1000));zoomT=Math.max(zoomT,t);drawZoom();
+    zoomP=Math.min(1,zoomP+Math.min(500,Math.max(0,t-zoomT))/(+$('dur').value*1000));zoomT=Math.max(zoomT,t);drawZoom();
     if(zoomP>=1){phase='paused';stopProg();cover('Und?','Buzzern oder Auflösen');sync();return}
     raf=requestAnimationFrame(bild);
   };
@@ -501,20 +513,22 @@ function playPoster(){
   if(loaded())reveal();else{cover('Moment…','Plakat wird geladen');sync()}
 }
 function reveal(){phase='playing';$('play').hidden=true;cover('Welcher Film?');tick();sync()}
-function tick(){
+function tick(weiterlaufend){
   if(art==='zoom'){zoomLauf();return}
   clearTimeout(timer);draw();
   if(step>=STEPS.length){phase='paused';stopProg();cover('Und?','Buzzern oder Auflösen');sync();return}
-  const ms=+$('dur').value*1000/STEPS.length;
-  startProg(ms);timer=setTimeout(()=>{step++;tick()},ms);
+  const ms=+$('dur').value*1000/STEPS.length,n=STEPS.length;
+  if(!weiterlaufend)startProg(ms*(n-step),step/n); // ein Balken für die ganze Zeit, nicht einer je Stufe
+  timer=setTimeout(()=>{step++;tick(true)},ms);
 }
 function sharper(){ // eine Stufe überspringen
   if(!cur||!loaded()||(phase!=='playing'&&phase!=='paused')||fertig())return;
   if(art==='zoom')zoomP=Math.min(1,zoomP+1/12);else step++;if(phase==='playing')tick();else draw();
 }
-let progT=null;
-function startProg(ms){const p=$('prog');p.style.transition='none';p.style.width='0';requestAnimationFrame(()=>{p.style.transition=`width ${ms}ms linear`;p.style.width='100%'})}
-function stopProg(){const p=$('prog');p.style.transition='none';p.style.width='0'}
+// Der Balken läuft als transform-Animation: die bleibt auch flüssig, wenn die Seite gerade mit dem Plakat beschäftigt ist
+let prog=null;
+function startProg(ms,von=0){stopProg();prog=$('prog').animate([{transform:`scaleX(${von})`},{transform:'scaleX(1)'}],{duration:ms,fill:'forwards'})}
+function stopProg(){if(prog)prog.cancel();prog=null}
 
 function buzz(i){
   if(!cur||phase==='idle'||phase==='judge'||phase==='counter'||phase==='solved'||locked.has(i)||i>=anzahl)return;
