@@ -516,6 +516,25 @@ function freiAus(){
   versuch++;unlocking=false;kacheln.clear();reihe=[];clearTimeout(hilfeT);clearTimeout(fingerT);$('screen').classList.remove('unlock','probe');
   $('unlockmsg').hidden=$('klappe').hidden=true;for(const p of alle)p.probe=false;
 }
+// Ton zur Filmklappe. Das Tippen auf die Klappe landet im YouTube-Player und zählt für die Seite nicht als Geste,
+// deshalb wird der Ton schon beim Tippen auf der Auswahl- und Startseite freigeschaltet.
+let tonAus=null,tonDatei=null;
+if(TOUCH)document.addEventListener('click',()=>{
+  if(unlocked||unlocking)return;
+  try{
+    if(!tonAus||tonAus.state==='closed'){
+      const k=tonAus=new(window.AudioContext||window.webkitAudioContext)();
+      if(!tonDatei)fetch('klappe.mp3'+V).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,nein)=>k.decodeAudioData(b,ok,nein))).then(b=>{tonDatei=b}).catch(()=>{});
+    }
+    if(tonAus.state!=='running')tonAus.resume().catch(()=>{});
+  }catch{}
+},true);
+function klappTon(){
+  const k=tonAus;if(!k)return;
+  tonAus=null; // danach wieder abgeben, im Spiel soll nur YouTube Ton ausgeben
+  try{if(tonDatei&&k.state==='running'){const q=k.createBufferSource();q.buffer=tonDatei;q.connect(k.destination);q.start(k.currentTime+.24)}}catch{} // dann schlägt die Klappe auf
+  setTimeout(()=>{try{k.close()}catch{}},3000);
+}
 function startUnlock(){
   freiAus();unlocking=true;cur=null;phase='idle';
   $('screen').classList.add('unlock','probe');$('cover').hidden=true;$('buzz').hidden=true;$('rctl').hidden=true;
@@ -527,7 +546,7 @@ function filmstart(){$('screen').classList.remove('probe');for(const p of alle){
 function schritt(){
   clearTimeout(hilfeT);clearTimeout(fingerT);const n=reihe.length,k=$('klappe');
   k.className='klappe'+(n?'':' zu');$('unlockmsg').textContent=TIPP;
-  if(!n)return;
+  if(!n){klappTon();return}
   $('kltext').textContent=n>1?n-1:'Action!';
   for(const p of alle)p.getIframe().style.zIndex=p===reihe[0]?1:0;
   k.style.setProperty('--w',-24*n/alle.length+'deg'); // mit jedem Tippen geht die Klappe ein Stück weiter zu
