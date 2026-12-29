@@ -12,6 +12,8 @@
 .tv .wahl{gap:70px;padding:40px 20px 0}
 .tv .wahl .poster{transition:none}
 .tv .wahl .poster:hover{transform:none}
+.tv .pikto{--h:232px}
+.tv .pikto svg{transition:none}
 .tv .wahl .poster:focus{transform:scale(1.05)}
 
 /* Start: Plakat links, Handys rechts */

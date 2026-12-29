@@ -148,7 +148,21 @@ button:disabled{opacity:.3;cursor:default}
 .wahl .poster:focus-visible{outline:2px dashed var(--gold);outline-offset:4px}
 .poster.blau{--paper:#1f5570;--paper-dk:#10303f}
 .wahl .ptitle{font-size:clamp(100px,26vw,150px)}
-@media(max-width:560px){.wahl .poster{aspect-ratio:auto;padding:26px 16px}}
+/* Piktogramme unter dem Titel: je zwei Zeichnungen, leicht gedreht übereinander. --h ist die Höhe des Stapels, alles andere richtet sich danach */
+.pikto{--h:220px;position:relative;display:block;flex:none;width:calc(var(--h)*1.14);height:var(--h);margin:24px auto 0}
+.pikto.quer{width:calc(var(--h)*1.45)}
+.pikto svg{position:absolute;display:block;width:calc(var(--h)*.64);height:calc(var(--h)*.8);filter:drop-shadow(calc(var(--h)*.012) calc(var(--h)*.02) 0 #0007);transition:transform .25s}
+.pikto.quer svg{width:calc(var(--h)*.924);height:calc(var(--h)*.64)}
+.pikto svg:first-child{left:0;top:0;transform:rotate(-6deg)}
+.pikto svg:last-child{right:0;bottom:0;transform:rotate(4deg)}
+.pikto.quer svg:first-child{left:auto;right:0;transform:rotate(5deg)}
+.pikto.quer svg:last-child{right:auto;left:0;transform:rotate(-4deg)}
+.wahl .poster:hover .pikto svg:first-child{transform:translate(-4%,-3%) rotate(-10deg)}
+.wahl .poster:hover .pikto svg:last-child{transform:translate(3%,2%) rotate(6deg)}
+.wahl .poster:hover .pikto.quer svg:first-child{transform:translate(3%,-4%) rotate(8deg)}
+.wahl .poster:hover .pikto.quer svg:last-child{transform:translate(-3%,3%) rotate(-6deg)}
+@media(max-width:560px){.wahl .poster{aspect-ratio:auto;padding:26px 16px}.pikto{--h:170px}}
+@media(prefers-reduced-motion:reduce){.pikto svg{transition:none}}
 
 /* ---------- Plakat-Modus: Plakat mittig und so groß wie möglich ---------- */
 #game.plakat{--rand:12px;max-width:none;height:100vh;height:100dvh;padding:var(--rand);display:grid;overflow:hidden}
