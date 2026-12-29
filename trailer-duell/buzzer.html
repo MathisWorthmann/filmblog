@@ -6,7 +6,11 @@
 <title>Filmquiz · Buzzer</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="../images/favicon.png">
-<link rel="stylesheet" href="td.css">
+<script>
+// wie in index.html: nie altes CSS oder JS zum neuen HTML. Ohne https kommt die Seite von der Fernseher-App, die reicht nur Dateinamen durch.
+const V=location.protocol==='https:'?'?v='+Date.parse(document.lastModified):'';
+document.write(`<link rel="stylesheet" href="td.css${V}">`);
+</script>
 <style>
 html,body{height:100%}
 body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,var(--paper-dk) 100%);color:var(--cream);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -73,7 +77,7 @@ body{background:var(--grain),radial-gradient(ellipse at 50% 30%,var(--paper) 0%,
 </div>
 
 <script src="lib/peerjs-1.5.5.min.js"></script>
-<script src="lan.js"></script>
+<script>document.write(`<script src="lan.js${V}"><\/script>`)</script>
 <script>
 {
 const $=id=>document.getElementById(id);
