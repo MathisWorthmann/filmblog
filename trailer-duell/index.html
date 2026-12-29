@@ -181,8 +181,9 @@ window.onYouTubeIframeAPIReady=()=>{
   const dazu=(id,fertig)=>neu(id,e=>{alle.push(e.target);if(fertig)fertig()});
   const los=()=>{if(alle.length<(TV?1:2)||ready)return;ready=true;player=alle[0];if(!$('game').hidden&&!plakat())newRound()};
   dazu('yt',los);
-  if(TV)holeHelfer=()=>{holeHelfer=()=>{};dazu('yt2')}; // Fernseher schaffen nicht immer zwei Videos, deshalb erst nach dem ersten Schnipsel probieren
-  else{dazu('yt2',los);for(const id of ['yt3','yt4','yt5'])dazu(id,los)}
+  if(TV)return; // am Fernseher bleibt es bei einem Video, weitere bremsen den Start aus
+  dazu('yt2',los);
+  holeHelfer=()=>{holeHelfer=()=>{};for(const id of ['yt3','yt4','yt5'])dazu(id)}; // erst wenn der erste Trailer läuft, damit er schnell da ist
 };
 
 const alle=[]; // alle fertigen Player: einer zeigt, am PC lädt einer den nächsten Trailer, der Rest hilft bei „+3 Sekunden“ und „Nochmal“
@@ -214,7 +215,7 @@ function spurPflege(sp){
   let st,d,t,url;try{st=sp.p.getPlayerState();d=sp.p.getDuration();t=sp.p.getCurrentTime();url=sp.p.getVideoUrl()}catch{return}
   if(!sp.bereit&&performance.now()-sp.seit>15000){spurLaden(sp);return} // hängt: nächsten Trailer nehmen
   if(!url||!url.includes(sp.vid)||!(d>0))return; // noch das vorige Video
-  if(!sp.bereit&&st===1&&t>=sp.start-3&&t<sp.start+15)sp.bereit=true;
+  if(!sp.bereit&&st===1&&t>=sp.start-3&&t<sp.start+15){sp.bereit=true;if(sp===akt)holeHelfer()}
   const ende=$('pos').value==='start'?Math.min(28,d-10):d-10; // Reserve für den längsten Schnipsel
   if(st===0||(st===1&&t>ende)||(!sp.bereit&&sp.start>ende))spurSprung(sp,d);
 }
@@ -229,11 +230,11 @@ function spurWechsel(){ // neue Runde: vorbereitete Spur nach vorn, die andere l
 }
 function nachVorn(){for(const p of alle)p.getIframe().style.zIndex=p===player?1:0}
 function spurenAus(){schleifenAus();for(const p of alle)try{p.geladen=null;p.stopVideo()}catch{}akt=folge=null}
-// Trailer verdeckt halten: am PC und Fernseher läuft er stumm weiter (siehe schleifen), sonst hält er an
+// Trailer verdeckt halten: am PC läuft er stumm weiter (siehe schleifen), sonst hält er an
 const ruhe=()=>{try{
   if(TOUCH||plakat())player.pauseVideo();
   else if(clipStart==null)player.mute();
-  else{wunsch=null;merkeStelle();halten('T')}
+  else{wunsch=null;merkeStelle();if(TV)player.pauseVideo();else halten('T')}
 }catch{}};
 
 let apiLoaded=false;
@@ -279,7 +280,7 @@ function play(fresh){
   if(TOUCH){playTouch(fresh);return}
   if(clipStart==null){ // Trailer läuft schon verdeckt: nach kurzer Pause ab der aktuellen Stelle zeigen
     const ab=performance.now()+ACHTUNG;
-    waitFor(()=>performance.now()>=ab&&akt.bereit&&sauber(player)&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
+    waitFor(()=>performance.now()>=ab&&akt.bereit&&player.getPlayerState()===1,()=>{clipStart=player.getCurrentTime();run(clipLen*1000)},600);
     return;
   }
   merkeStelle();wuensche('S',()=>run(clipLen*1000));
@@ -289,6 +290,9 @@ const ACHTUNG=1500; // so lange steht „Achtung…“ vor dem ersten Schnipsel
 // Stattdessen läuft verdeckt und stumm immer wieder das Stück direkt vor der Zielstelle. Aufgedeckt wird, sobald
 // ein Player dort ankommt und der Knopf schon verschwunden ist: exakter Anschluss, nichts in der Bildmitte.
 // Weitere Player machen dasselbe zeitversetzt und schon während der Schnipsel läuft, das verkürzt das Warten.
+// Länger als HOECHSTENS wird nicht gewartet, dann geht es mit kurz sichtbarem Knopf los: Tempo ist wichtiger.
+// Der Fernseher hat nur einen Player und spielt deshalb immer sofort weiter.
+const HOECHSTENS=2000;
 const KNOPF=5300; // so lange (ms) nach Start oder Sprung kann der Knopf zu sehen sein
 const VORLAUF=KNOPF+300,UMLAUF=VORLAUF+200;
 const sauber=p=>performance.now()-(p.seitAn||0)>=KNOPF;
@@ -315,7 +319,7 @@ function halten(r){ // der Player, der eben zu sehen war, reiht sich ein
   player.mute();
   let l=schleifen.find(l=>l.p===player);
   if(l&&l.r===r)return;
-  if(!l)schleifen.push(l={p:player,fehl:0,seit:performance.now()});
+  if(!l)schleifen.push(l={p:player});
   l.r=r;starte(l);
 }
 function planeHelfer(){
@@ -325,24 +329,33 @@ function planeHelfer(){
   for(const p of h){
     let l=schleifen.find(l=>l.p===p);
     if(l&&l.r==='S')continue;
-    if(!l)schleifen.push(l={p,fehl:0,seit:performance.now()});
+    if(!l)schleifen.push(l={p});
     l.r=s<anzS?(s++,'S'):'T';starte(l);
   }
 }
+function baldDa(r){ // kommt rechtzeitig ein Player ohne Knopf an der Stelle vorbei?
+  return schleifen.some(l=>{
+    if(l.r!==r||!l.los||!l.unten)return false;
+    const rest=(ziel(r)-l.p.getCurrentTime())*1000;
+    return rest>0&&rest<HOECHSTENS-200&&performance.now()+rest-l.p.seitAn>=KNOPF;
+  });
+}
 function wuensche(r,fn){
+  if(TV||!baldDa(r)){direkt(ziel(r),fn);return}
   wunsch={r,fn,seit:performance.now()};
   halten(schleifen.some(l=>l.r===r&&l.p!==player)?'T':r);
 }
-function helferWeg(p){ // Gerät schafft kein weiteres Video: ohne Helfer weiterspielen
-  schleifen=schleifen.filter(l=>l.p!==p);alle.splice(alle.indexOf(p),1);
-  try{p.stopVideo();p.getIframe().style.display='none'}catch{}
+function direkt(z,fn){
+  schleifen=schleifen.filter(l=>l.p!==player);
+  if(Math.abs(player.getCurrentTime()-z)>.4){player.mute();player.seekTo(z,true)}
+  player.playVideo();
+  waitFor(()=>player.getPlayerState()===1&&Math.abs(player.getCurrentTime()-z)<1.5,fn);
 }
 function schleifenTick(){
   const n=performance.now();
-  if(wunsch&&n-wunsch.seit>25000){schleifenAus();onErr();return} // hängt: anderer Trailer
+  if(wunsch&&n-wunsch.seit>HOECHSTENS){const w=wunsch;wunsch=null;direkt(ziel(w.r),w.fn)}
   for(const l of [...schleifen]){
     if(!l.los){if(n>=l.ab||wunsch)anlauf(l);continue}
-    if(TV&&l.p!==player&&!l.p.gut&&n-l.seit>25000){helferWeg(l.p);continue}
     let t,st,url;try{t=l.p.getCurrentTime();st=l.p.getPlayerState();url=l.p.getVideoUrl()}catch{continue}
     const z=ziel(l.r);
     if(!l.unten){ // Laden oder Sprung noch nicht angekommen
@@ -352,14 +365,10 @@ function schleifenTick(){
     }
     if(st===0){anlauf(l);continue}
     if(st!==1||t<z)continue;
-    const frei=sauber(l.p),genau=t-z<.25;
-    if(frei)l.p.gut=true;
-    if(wunsch&&wunsch.r===l.r&&genau){
-      if(frei||++l.fehl>1){
-        const fn=wunsch.fn;wunsch=null;
-        if(l.p!==player){player=akt.p=l.p;nachVorn()}
-        fn();return;
-      }
+    if(wunsch&&wunsch.r===l.r&&sauber(l.p)&&t-z<.25){
+      const fn=wunsch.fn;wunsch=null;
+      if(l.p!==player){player=akt.p=l.p;nachVorn()}
+      fn();return;
     }
     starte(l);if(l.ab<=n)anlauf(l);
   }
@@ -370,9 +379,8 @@ function run(ms){
   const ab=TOUCH?0:player.getCurrentTime();
   if(!TOUCH){for(const p of alle)if(p!==player)p.mute();player.unMute();player.setVolume(100);wunsch=weiter=null;bald=ab+ms/1000}
   uncover();phase='playing';startProg(ms);
-  if(!TOUCH){planeHelfer();holeHelfer()}
+  if(!TOUCH)planeHelfer();
   timer=setTimeout(()=>{
-    if(TV&&player.getCurrentTime()-ab<ms/2000)for(const p of helfer())helferWeg(p); // Bild stockt: zu viel für den Fernseher
     phase='paused';stopProg();cover('Und?','Buzzern, Nochmal, +3 Sekunden oder Auflösen');ruhe();sync()},ms);
 }
 function more(){ // 3 Sekunden direkt weiterspielen
