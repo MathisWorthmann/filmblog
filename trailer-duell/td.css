@@ -148,7 +148,12 @@ button:disabled{opacity:.3;cursor:default}
 .wahl .poster:focus-visible{outline:2px dashed var(--gold);outline-offset:4px}
 .poster.blau{--paper:#1f5570;--paper-dk:#10303f}
 .wahl .ptitle{font-size:clamp(100px,26vw,150px)}
-@media(max-width:560px){.wahl .poster{aspect-ratio:auto;padding:26px 16px}}
+/* Piktogramm unter dem Titel. Das Filmbild (quer) ist etwas niedriger, damit es neben dem schmalen Plakat nicht größer wirkt; beide belegen gleich viel Höhe */
+.pikto{--h:170px;display:block;flex:none;width:100%;height:var(--h);margin:20px 0 0;transition:transform .2s}
+.pikto.quer{height:calc(var(--h)*.88);margin:calc(20px + var(--h)*.06) 0 calc(var(--h)*.06)}
+.wahl .poster:hover .pikto{transform:rotate(-2deg) scale(1.04)}
+@media(max-width:560px){.wahl .poster{aspect-ratio:auto;padding:26px 16px}.pikto{--h:124px}}
+@media(prefers-reduced-motion:reduce){.pikto{transition:none}}
 
 /* ---------- Plakat-Modus: Plakat mittig und so groß wie möglich ---------- */
 #game.plakat{--rand:12px;max-width:none;height:100vh;height:100dvh;padding:var(--rand);display:grid;overflow:hidden}

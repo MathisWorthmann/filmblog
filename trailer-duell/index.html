@@ -24,8 +24,56 @@ if(new URLSearchParams(location.search).has('tv')){
 <section id="wahl">
   <h1 class="wtitle">Welches Quiz?</h1>
   <div class="wahl">
-    <a class="poster" href="#trailer"><span class="ptitle">Trailer<span>Duell</span></span><span class="tagline">Kurzer Schnipsel, welcher Film?</span></a>
-    <a class="poster blau" href="#plakate" id="wplakat"><span class="ptitle">Plakat<span>Duell</span></span><span class="tagline">Verpixelt oder gezoomt</span></a>
+    <a class="poster" href="#trailer"><span class="ptitle">Trailer<span>Duell</span></span>
+<!-- Piktogramm: Filmbild mit bekannter Szene (eigene Zeichnung) -->
+<svg class="pikto quer" aria-hidden="true" focusable="false" viewBox="0 0 260 180">
+<path fill="#21405a" d="M30 17 230 15 231 163 29 165z"/>
+<circle cx="130" cy="86" r="68" fill="#2b4f6b"/>
+<circle cx="130" cy="86" r="59" fill="#e8b44d"/>
+<g fill="#d9a03c"><ellipse cx="100" cy="56" rx="10" ry="8"/><ellipse cx="172" cy="68" rx="6" ry="7"/><ellipse cx="98" cy="112" rx="7" ry="6"/></g>
+<g fill="#f2e7d0"><circle cx="46" cy="36" r="2.4"/><circle cx="54" cy="84" r="1.8"/><circle cx="212" cy="34" r="2.4"/><circle cx="216" cy="96" r="1.8"/><circle cx="72" cy="26" r="1.6"/></g>
+<path fill="#3f5a34" d="M25 168v-36q10-12 20-2 8-16 20-2 10-6 18 8 12-4 22 6 14-6 26 6 14-4 26-2 12-10 24-6 10-14 22-8 10-12 32-2v38z"/>
+<path fill="#13232b" d="M25 168V132Q31 127 33 108 35 124 40 128 46 122 48 100 51 125 57 132 63 129 65 118 67 135 72 140 79 137 82 128 84 142 90 146 97 144 100 138 103 149 112 152 121 151 124 146 128 152 138 154 147 153 150 148 153 151 162 152 169 149 172 138 174 146 180 148 186 143 189 124 191 138 196 142 202 135 205 112 207 131 213 136 219 129 221 104 223 121 229 126 233 124 235 117V168z"/>
+<g transform="translate(131 97) rotate(-9) scale(1.3)" fill="none" stroke="#17120f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="-23" cy="14" r="11.5"/><circle cx="23" cy="14" r="11.5"/>
+<path d="M-23 14-11-5-2 14zM-2 14 15-4-11-5M23 14 14-9M10-13l8 1M-16-6h9"/>
+<path stroke="#2b3a4a" stroke-width="6" d="M-10-8 3 0-1 12"/>
+<path stroke="#f6ecd6" stroke-width="4" d="M-3 13l6 1"/>
+<path stroke="none" fill="#b6392a" d="M-15-7C-16-19-6-29 6-29c4 2 4 7 1 10C2-15-2-10-4-5z"/>
+<path stroke="#b6392a" stroke-width="5" d="M4-23 15-12"/>
+<circle stroke="none" fill="#b6392a" cx="9" cy="-33" r="7.5"/>
+<ellipse stroke="none" fill="#f2d076" cx="12.5" cy="-32" rx="3.6" ry="4.6"/>
+<circle stroke="none" fill="#17120f" cx="13.6" cy="-33" r=".8"/>
+<path stroke="none" fill="#fffaf0" d="M19-24c-1-12 5-18 9-16 5 2 5 10 4 16z"/>
+<ellipse stroke="none" fill="#8c6b47" cx="28" cy="-33" rx="3.2" ry="3.8"/>
+<path stroke="none" fill="#f2e7d0" d="M17-24h16l-1 14H18z"/>
+<path stroke-width="1.6" d="M17-24h16M18-17h14"/>
+</g>
+<path fill="#f2e7d0" fill-rule="evenodd" d="M14 6C60 3 110 9 160 6s66-2 86 1q9 1 9 10c2 43-2 83 0 123q1 15 0 24-1 9-10 9c-45 3-95-2-145 1s-66-2-85 0q-9 0-9-9C3 120 8 80 5 40Q4 24 5 16 5 6 14 6zM30 17 230 15 231 163 29 165zM11 31q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM11 66q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM11 101q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM11 136q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM238 30q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM238 65q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM238 101q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3zM238 137q0-3 3-3h5q3 0 3 3v12q0 3-3 3h-5q-3 0-3-3z"/>
+<path fill="none" stroke="#e8b44d" stroke-width="2" stroke-linejoin="round" d="M30 17 230 15 231 163 29 165z"/>
+</svg>
+    </a>
+    <a class="poster blau" href="#plakate" id="wplakat"><span class="ptitle">Plakat<span>Duell</span></span>
+<!-- Piktogramm: Schaukasten mit bekanntem Plakat (eigene Zeichnung) -->
+<svg class="pikto" aria-hidden="true" focusable="false" viewBox="0 0 144 180">
+<path fill="#f1dc9c" d="M20 20 124 18 125 160 19 162z"/>
+<path fill="#b6392a" d="M43 29l12-1v17H43zM58 28h12l1 16-13 1zM73 28l12 1v16H73zM88 29h12v17l-12-1z"/>
+<path fill="#2f7288" d="M14 62q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0v110H14z"/>
+<path fill="#1d4f66" d="M14 116q14-8 28-2t28 0 28-2 30 2v60H14z"/>
+<path fill="#bcc8c4" d="M72 82c-10 9-24 36-29 60l-6 30h70l-6-30c-5-24-19-51-29-60z"/>
+<path fill="#f6ecd6" d="M48 130c3-30 45-30 48 0-7 20-41 20-48 0z"/>
+<path fill="#4a1512" d="M48 130 52.5 117.5 58.5 120 61 110 66.5 118 72 107.5 77.5 117.5 83 110 85.5 120.5 91.5 117.5 96 130 89 139.5 82.5 137.5 78 144.5 72 137 66 144.5 61.5 137 55 139.5z"/>
+<g fill="#17120f"><circle cx="50" cy="117" r="2"/><circle cx="94" cy="116" r="2"/></g>
+<path fill="none" stroke="#17120f" stroke-width="1.8" stroke-linecap="round" d="M68 96l-1 3M76 96l1 3"/>
+<path fill="#f2d076" d="M54 64q6-3 14-1l16 3 15-1q3 1 0 3l-14 3-18-2q-10-1-13-5z"/>
+<path fill="none" stroke="#f2d076" stroke-width="3" stroke-linecap="round" d="M83 68l14 5M61 63q-5-11-15-5"/>
+<circle cx="52" cy="65" r="4.4" fill="#43312a"/>
+<path fill="none" stroke="#f6ecd6" stroke-width="2" stroke-linecap="round" d="M102 60l3-5M107 63l5-2"/>
+<path fill="#f2e7d0" fill-rule="evenodd" d="M10 3c20-2 44 2 64 0s42-1 60 0q6 0 6 7c2 30-1 54 0 80s2 56 0 80q0 7-7 7c-22 2-42-1-62 0s-42 1-61 0q-6 0-6-7c-2-28 1-54 0-80S2 32 4 10q0-7 6-7zM20 20 124 18 125 160 19 162z"/>
+<path fill="none" stroke="#e8b44d" stroke-width="6.4" stroke-linecap="round" d="M12 11h.01M32 10.6h.01M52 10.2h.01M72 10.5h.01M92 10h.01M112 10.3h.01M132 10h.01M132.3 30h.01M132 50h.01M131.6 70h.01M132 90h.01M132.4 110h.01M132 130h.01M131.7 150h.01M132 170h.01M112 170.4h.01M92 170h.01M72 169.6h.01M52 170h.01M32 170.3h.01M12 170h.01M11.7 150h.01M12 130h.01M12.4 110h.01M12 90h.01M11.6 70h.01M12 50h.01M12.3 30h.01"/>
+<path fill="none" stroke="#e8b44d" stroke-width="2" stroke-linejoin="round" d="M20 20 124 18 125 160 19 162z"/>
+</svg>
+    </a>
   </div>
   <p class="foot"><a href="../index.html">Filmtagebuch</a> · <a href="../datenschutz.html">Datenschutz</a></p>
 </section>
