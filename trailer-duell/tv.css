@@ -13,8 +13,8 @@
 .tv .wahl .poster{transition:none}
 .tv .wahl .poster:hover{transform:none}
 .tv .pikto{--h:232px}
-.tv .pikto svg{transition:none}
 .tv .wahl .poster:focus{transform:scale(1.05)}
+.tv .wahl .poster:focus .pikto{--auf:1.3} /* statt Maus: die markierte Karte fächert ihre Bilder auf */
 .tv #ytinfo{margin:48px 0 0;text-align:center}
 
 /* Start: Plakat links, Handys rechts */

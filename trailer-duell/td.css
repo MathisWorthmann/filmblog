@@ -149,18 +149,16 @@ button:disabled{opacity:.3;cursor:default}
 .poster.blau{--paper:#1f5570;--paper-dk:#10303f}
 .wahl .ptitle{font-size:clamp(100px,26vw,150px)}
 /* Piktogramme unter dem Titel: je zwei Zeichnungen, leicht gedreht übereinander. --h ist die Höhe des Stapels, alles andere richtet sich danach */
-.pikto{--h:220px;position:relative;display:block;flex:none;width:calc(var(--h)*1.14);height:var(--h);margin:24px auto 0}
+.pikto{--h:220px;--auf:0;position:relative;display:block;flex:none;width:calc(var(--h)*1.14);height:var(--h);margin:24px auto 0}
 .pikto.quer{width:calc(var(--h)*1.45)}
 .pikto svg{position:absolute;display:block;width:calc(var(--h)*.64);height:calc(var(--h)*.8);filter:drop-shadow(calc(var(--h)*.012) calc(var(--h)*.02) 0 #0007);transition:transform .25s}
 .pikto.quer svg{width:calc(var(--h)*.924);height:calc(var(--h)*.64)}
-.pikto svg:first-child{left:0;top:0;transform:rotate(-6deg)}
-.pikto svg:last-child{right:0;bottom:0;transform:rotate(4deg)}
-.pikto.quer svg:first-child{left:auto;right:0;transform:rotate(5deg)}
-.pikto.quer svg:last-child{right:auto;left:0;transform:rotate(-4deg)}
-.wahl .poster:hover .pikto svg:first-child{transform:translate(-4%,-3%) rotate(-10deg)}
-.wahl .poster:hover .pikto svg:last-child{transform:translate(3%,2%) rotate(6deg)}
-.wahl .poster:hover .pikto.quer svg:first-child{transform:translate(3%,-4%) rotate(8deg)}
-.wahl .poster:hover .pikto.quer svg:last-child{transform:translate(-3%,3%) rotate(-6deg)}
+.pikto svg:first-child{left:0;top:0;transform:translate(calc(var(--auf)*-4%),calc(var(--auf)*-3%)) rotate(calc(-6deg - var(--auf)*4deg))}
+.pikto svg:last-child{right:0;bottom:0;transform:translate(calc(var(--auf)*3%),calc(var(--auf)*2%)) rotate(calc(4deg + var(--auf)*2deg))}
+.pikto.quer svg:first-child{left:auto;right:0;transform:translate(calc(var(--auf)*3%),calc(var(--auf)*-4%)) rotate(calc(5deg + var(--auf)*3deg))}
+.pikto.quer svg:last-child{right:auto;left:0;transform:translate(calc(var(--auf)*-3%),calc(var(--auf)*3%)) rotate(calc(-4deg - var(--auf)*2deg))}
+/* --auf: wie weit die beiden Bilder auseinandergehen (0 liegt aufeinander). Am Fernseher setzt tv.css den Wert für die markierte Karte */
+.wahl .poster:hover .pikto,.wahl .poster:focus-visible .pikto{--auf:1}
 @media(max-width:560px){.wahl .poster{aspect-ratio:auto;padding:26px 16px}.pikto{--h:170px}}
 @media(prefers-reduced-motion:reduce){.pikto svg{transition:none}}
 
