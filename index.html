@@ -20,7 +20,7 @@
 <title>Filmtagebuch – Mathis Worthmann</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="start">
 
 <nav>
   <a class="logo" href="index.html">Filmtagebuch</a>
@@ -32,124 +32,140 @@
   </div>
 </nav>
 
-<section class="hero">
-  <svg class="klappe hero-icon" viewBox="0 0 64 52" width="76" height="62" aria-hidden="true" focusable="false">
-    <rect class="klappe-tafel" x="4" y="18" width="56" height="32" rx="2"/>
-    <path class="klappe-streifen" d="M8 18h6l6 9h-6zM20 18h6l6 9h-6zM32 18h6l6 9h-6zM44 18h6l6 9h-6z"/>
-    <path class="klappe-linie" d="M4 27h56M10 36h44M10 43h44"/>
-    <g class="klappe-balken">
-      <rect class="klappe-balken-flaeche" x="4" y="8" width="56" height="9" rx="1"/>
-      <path class="klappe-streifen" d="M8 17h6l6-9h-6zM20 17h6l6-9h-6zM32 17h6l6-9h-6zM44 17h6l6-9h-6z"/>
-    </g>
-    <circle class="klappe-scharnier" cx="6" cy="17.5" r="1.8"/>
-  </svg>
-  <h1>Film<span>tagebuch</span></h1>
-  <p class="hero-sub">
-    Filmanalysen eines leidenschaftlichen Filmliebhabers. Ehrliche Gedanken zu Storytelling, Inszenierung und den Filmen, die mich bewegen.
-  </p>
-  <div class="hero-divider"></div>
-</section>
+<main>
 
-<section class="reviews">
-  <div class="reviews-header">
-    <h2>Alle Reviews</h2>
-    <span class="reviews-count">7 Reviews</span>
+<section class="titel">
+  <img class="titel-bild" src="images/KostbarsteGueter_Kachel.webp" width="1800" height="1013" alt="Szene aus Das kostbarste aller Güter: Der Holzfäller hockt vor der Hütte und hält das Baby hoch, daneben liegt ein Hund">
+  <div class="titel-text">
+    <div class="titel-marke">
+      <svg class="klappe" viewBox="0 0 64 52" width="76" height="62" aria-hidden="true" focusable="false">
+        <rect class="klappe-tafel" x="4" y="18" width="56" height="32" rx="2"/>
+        <path class="klappe-streifen" d="M8 18h6l6 9h-6zM20 18h6l6 9h-6zM32 18h6l6 9h-6zM44 18h6l6 9h-6z"/>
+        <path class="klappe-linie" d="M4 27h56M10 36h44M10 43h44"/>
+        <g class="klappe-balken">
+          <rect class="klappe-balken-flaeche" x="4" y="8" width="56" height="9" rx="1"/>
+          <path class="klappe-streifen" d="M8 17h6l6-9h-6zM20 17h6l6-9h-6zM32 17h6l6-9h-6zM44 17h6l6-9h-6z"/>
+        </g>
+        <circle class="klappe-scharnier" cx="6" cy="17.5" r="1.8"/>
+      </svg>
+      <h1>Film<span>tagebuch</span></h1>
+    </div>
+    <p class="titel-meta">Neueste Review · Oktober 2026</p>
+    <h2>Das kostbarste aller Güter</h2>
+    <p class="titel-auszug">Ein Säugling, ein Holzfällerpaar und ein Zug nach Auschwitz. Michel Hazanavicius erzählt mit der Schlichtheit eines Märchens von Hass, dessen Überwindung und dem Wert eines einzelnen Lebens.</p>
+    <a class="knopf" href="das-kostbarste-aller-gueter.html">Review lesen · 3 Min.</a>
   </div>
-
-  <a class="review-card" href="das-kostbarste-aller-gueter.html">
-    <div class="review-poster">
-      <img src="images/KostbarsteGueter_Cover.webp" alt="Das kostbarste aller Güter Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #7 · Oktober 2026</p>
-      <h3>Das kostbarste aller Güter</h3>
-      <p class="film-year">2024 · Regie: Michel Hazanavicius</p>
-      <p class="review-excerpt">Ein Säugling, ein Holzfällerpaar und ein Zug nach Auschwitz. Michel Hazanavicius erzählt mit der Schlichtheit eines Märchens von Hass, dessen Überwindung und dem Wert eines einzelnen Lebens. Ein kleiner Film, der viel mehr Aufmerksamkeit verdient.</p>
-      <div class="review-arrow">Lesen · 3 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="the-furious.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/TheFurious_Cover.webp" alt="The Furious Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #6 · September 2026</p>
-      <h3>The Furious</h3>
-      <p class="film-year">2025 · Regie: Kenji Tanigaki</p>
-      <p class="review-excerpt">Spätvorstellung, und ich war hellwach. Die bestchoreografierte Action seit The Raid, eine Kamera, die nie die Orientierung verliert, und ein Brian Le, der allen die Show stiehlt.</p>
-      <div class="review-arrow">Lesen · 4 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="verliebt-und-ausgeflippt.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/Flipped_Cover.webp" alt="Verliebt und ausgeflippt Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #5 · August 2026</p>
-      <h3>Verliebt und ausgeflippt</h3>
-      <p class="film-year">2010 · Regie: Rob Reiner</p>
-      <p class="review-excerpt">Zwei Kinder, sechs Jahre und dieselbe Geschichte aus zwei Blickwinkeln erzählt. Ein kleiner, unspektakulärer Film, der mich härter getroffen hat als fast alles andere dieses Jahr.</p>
-      <div class="review-arrow">Lesen · 5 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="strafpark.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/Strafpark_Cover.webp" alt="Strafpark Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #4 · Juli 2026</p>
-      <h3>Strafpark</h3>
-      <p class="film-year">1971 · Regie: Peter Watkins</p>
-      <p class="review-excerpt">Zufallsfund aus der Bibliothek und neuer Lieblingsfilm. Eine fiktive Dystopie, die Peter Watkins so pseudo-dokumentarisch inszeniert, dass man beim Gucken an ihr zweifelt.</p>
-      <div class="review-arrow">Lesen · 3 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="back-to-the-future.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/BackToTheFuture_Cover.webp" alt="Zurück in die Zukunft Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #3 · Juni 2026</p>
-      <h3>Zurück in die Zukunft</h3>
-      <p class="film-year">1985 · Regie: Robert Zemeckis</p>
-      <p class="review-excerpt">Marty McFly reist versehentlich in die Vergangenheit und muss dort um seine eigene Existenz kämpfen.</p>
-      <div class="review-arrow">Lesen · 12 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="deadstream.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/Deadstream_Cover.webp" alt="Deadstream Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #2 · Mai 2026</p>
-      <h3>Deadstream</h3>
-      <p class="film-year">2022 · Regie: Joseph und Vanessa Winter</p>
-      <p class="review-excerpt">Ein gecancelter YouTuber sperrt sich freiwillig über Nacht in ein Spukhaus ein und streamt das Ganze live. Klingt nach einer dummen Idee? Ist es auch. Und genau deshalb funktioniert es so gut.</p>
-      <div class="review-arrow">Lesen · 6 Min. →</div>
-    </div>
-  </a>
-
-  <a class="review-card" href="man-from-earth.html">
-    <div class="review-poster">
-      <img loading="lazy" decoding="async" src="images/ManFromEarth_Cover.webp" alt="The Man from Earth Poster">
-    </div>
-    <div class="review-info">
-      <p class="review-meta">Review #1 · April 2026</p>
-      <h3>The Man from Earth</h3>
-      <p class="film-year">2007 · Regie: Richard Schenkman</p>
-      <p class="review-excerpt">
-        Ein Film, der beweist, dass man weder Budget noch Spezialeffekte braucht, um den Zuschauer 87 Minuten lang in Atem zu halten. Alles, was es braucht, ist eine einzige Frage und den Mut, sie ernst zu nehmen.
-      </p>
-      <div class="review-arrow">Lesen · 4 Min. →</div>
-    </div>
-  </a>
-
 </section>
+
+<section class="abschnitt">
+  <div class="abschnitt-kopf">
+    <h2>Zuletzt gesehen</h2>
+    <a href="https://letterboxd.com/XerxesIV/" target="_blank">Letterboxd →</a>
+  </div>
+  <!-- Der Bereich zwischen den Markierungen wird täglich überschrieben (.github/scripts/letterboxd.py) -->
+  <ul class="gesehen">
+    <!-- letterboxd:anfang -->
+    <li><a href="https://letterboxd.com/xerxesiv/film/the-roses-2025/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/1267905.jpg" width="128" height="192" alt=""><span>Die Rosenschlacht<br><span class="sterne" role="img" aria-label="3,5 von 5 Sternen">★★★½</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/ray-gunn/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/940009.jpg" width="128" height="192" alt=""><span>Ray Gunn<br><span class="sterne" role="img" aria-label="4 von 5 Sternen">★★★★</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/ice-age-continental-drift/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/57800.jpg" width="128" height="192" alt=""><span>Ice Age 4 - Voll verschoben<br><span class="sterne" role="img" aria-label="3,5 von 5 Sternen">★★★½</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/the-polar-express/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/5255.jpg" width="128" height="192" alt=""><span>Der Polarexpress<br><span class="sterne" role="img" aria-label="3,5 von 5 Sternen">★★★½</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/flow-2024/3/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/823219.jpg" width="128" height="192" alt=""><span>Flow<br><span class="sterne" role="img" aria-label="4 von 5 Sternen">★★★★</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/how-the-grinch-stole-christmas/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/13377.jpg" width="128" height="192" alt=""><span>Die gestohlenen Weihnachtsgeschenke<br><span class="sterne" role="img" aria-label="3 von 5 Sternen">★★★</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/dune-part-three/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/1170608.jpg" width="128" height="192" alt=""><span>Dune: Part Three<br><span class="sterne" role="img" aria-label="4 von 5 Sternen">★★★★</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/the-lure/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/375742.jpg" width="128" height="192" alt=""><span>Sirenengesang<br><span class="sterne" role="img" aria-label="3 von 5 Sternen">★★★</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/wuthering-heights-2026/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/1316092.jpg" width="128" height="192" alt=""><span>Wuthering Heights – Sturmhöhe<br><span class="sterne" role="img" aria-label="2,5 von 5 Sternen">★★½</span></span></a></li>
+    <li><a href="https://letterboxd.com/xerxesiv/film/dementia/" target="_blank"><img loading="lazy" decoding="async" src="images/gesehen/79363.jpg" width="128" height="192" alt=""><span>Dementia<br><span class="sterne" role="img" aria-label="2 von 5 Sternen">★★</span></span></a></li>
+    <!-- letterboxd:ende -->
+  </ul>
+</section>
+
+<section class="abschnitt" id="reviews">
+  <div class="abschnitt-kopf">
+    <h2>Mehr Reviews</h2>
+    <span class="reviews-count">7 Reviews insgesamt</span>
+  </div>
+  <div class="kacheln">
+    <a class="kachel" href="the-furious.html">
+      <img loading="lazy" decoding="async" src="images/TheFurious_Kachel.webp" width="800" height="534" alt="">
+      <div>
+        <h3>The Furious</h3>
+        <p>Der beste Prügelfilm seit The Raid · 4 Min.</p>
+      </div>
+    </a>
+    <a class="kachel" href="verliebt-und-ausgeflippt.html">
+      <img loading="lazy" decoding="async" src="images/Flipped_Kachel.webp" width="736" height="413" alt="">
+      <div>
+        <h3>Verliebt und ausgeflippt</h3>
+        <p>Ein neuer Lieblingsfilm · 5 Min.</p>
+      </div>
+    </a>
+    <a class="kachel" href="strafpark.html">
+      <img loading="lazy" decoding="async" src="images/Strafpark_Kachel.webp" width="1155" height="888" alt="">
+      <div>
+        <h3>Strafpark</h3>
+        <p>Ein neuer Lieblingsfilm · 3 Min.</p>
+      </div>
+    </a>
+    <a class="kachel" href="back-to-the-future.html">
+      <img loading="lazy" decoding="async" src="images/BackToTheFuture_Kachel.webp" width="1200" height="675" alt="">
+      <div>
+        <h3>Zurück in die Zukunft</h3>
+        <p>Zeitlos · 12 Min.</p>
+      </div>
+    </a>
+    <a class="kachel" href="deadstream.html">
+      <img loading="lazy" decoding="async" src="images/Deadstream_Kachel.webp" width="1200" height="669" alt="">
+      <div>
+        <h3>Deadstream</h3>
+        <p>9/10 · 6 Min.</p>
+      </div>
+    </a>
+    <a class="kachel" href="man-from-earth.html">
+      <img loading="lazy" decoding="async" src="images/ManFromEarth_Kachel.webp" width="1200" height="750" alt="">
+      <div>
+        <h3>The Man from Earth</h3>
+        <p>Meisterwerk · 4 Min.</p>
+      </div>
+    </a>
+  </div>
+</section>
+
+<div class="abschnitt zweispaltig">
+  <section>
+    <div class="abschnitt-kopf">
+      <h2>Lieblingsfilme</h2>
+      <a href="https://letterboxd.com/xerxesiv/list/meine-lieblingsfilme/" target="_blank">Ganze Liste →</a>
+    </div>
+    <ul class="lieblinge">
+      <li><a href="https://letterboxd.com/film/the-man-from-earth/" target="_blank"><img loading="lazy" decoding="async" src="images/ManFromEarth_Poster.webp" width="400" height="600" alt=""><span>The Man from Earth</span></a></li>
+      <li><a href="https://letterboxd.com/film/uncut-gems/" target="_blank"><img loading="lazy" decoding="async" src="images/UncutGems_Poster.webp" width="400" height="600" alt=""><span>Uncut Gems</span></a></li>
+      <li><a href="https://letterboxd.com/film/requiem-for-a-dream/" target="_blank"><img loading="lazy" decoding="async" src="images/RequiemForADream_Poster.webp" width="400" height="600" alt=""><span>Requiem for a Dream</span></a></li>
+      <li><a href="https://letterboxd.com/film/the-pianist/" target="_blank"><img loading="lazy" decoding="async" src="images/DerPianist_Poster.webp" width="400" height="600" alt=""><span>Der Pianist</span></a></li>
+    </ul>
+  </section>
+  <section>
+    <div class="abschnitt-kopf"><h2>Filmquiz</h2></div>
+    <div class="quizze">
+      <a class="quiz-karte" href="trailer-duell/#trailer">
+        <span class="quiz-bild"><img loading="lazy" decoding="async" src="images/Filmquiz_Trailer1.svg" width="260" height="180" alt=""><img loading="lazy" decoding="async" src="images/Filmquiz_Trailer2.svg" width="260" height="180" alt=""></span>
+        <h3>Trailer-Duell</h3>
+        <p>Den Film am Trailer erkennen</p>
+      </a>
+      <a class="quiz-karte blau" href="trailer-duell/#plakate">
+        <span class="quiz-bild hoch"><img loading="lazy" decoding="async" src="images/Filmquiz_Plakat1.svg" width="144" height="180" alt=""><img loading="lazy" decoding="async" src="images/Filmquiz_Plakat2.svg" width="144" height="180" alt=""></span>
+        <h3>Plakat-Duell</h3>
+        <p>Plakate Stück für Stück erraten</p>
+      </a>
+    </div>
+  </section>
+</div>
+
+<section class="abschnitt ueber">
+  <p>Ich bin Mathis, Filmliebhaber und Game Designer aus Braunschweig. Ich bin Mitglied des Braunschweig International Film Festival und kuratiere dort die Reihen „Neues Internationales Kino“ und „At Midnight“ mit.</p>
+  <p class="quelle">Filmposter über TMDB und Letterboxd. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</section>
+
+</main>
 
 <footer>
   <span>© 2026 Mathis Worthmann</span>

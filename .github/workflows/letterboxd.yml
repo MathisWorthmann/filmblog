@@ -1,0 +1,36 @@
+name: Zuletzt gesehen aktualisieren
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # täglich, 5:17 Uhr Winterzeit / 6:17 Uhr Sommerzeit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: letterboxd
+
+jobs:
+  aktualisieren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Feed abrufen und index.html schreiben
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # freiwillig, für deutsche Titel
+        run: python3 .github/scripts/letterboxd.py
+      - name: Änderungen veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add index.html images/gesehen .github/letterboxd.json
+          if git diff --cached --quiet; then echo "Nichts Neues."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Zuletzt gesehen: Stand von Letterboxd"
+          git push
+          # Commits mit GITHUB_TOKEN stoßen den Pages-Build nicht selbst an
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
