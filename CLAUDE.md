@@ -45,7 +45,7 @@ Deploy by pushing to `main` — GitHub Pages serves automatically (live after ~1
 Pure static site: one `.html` file per page, one `style.css` for all styling.
 
 **Pages:**
-- `index.html` — homepage („Titelseite“): newest review as full-width hero (`.titel`), „Zuletzt gesehen“ from Letterboxd, all other reviews as image tiles (`.kacheln`), „Lieblingsfilme“, Filmquiz, intro with portrait (`.ueber-mich`). Its CSS is the section „STARTSEITE“ in `style.css`.
+- `index.html` — homepage („Titelseite“): newest review as full-width hero (`.titel`), „Zuletzt gesehen“ from Letterboxd, all other reviews as image tiles (`.kacheln`), „Lieblingsfilme“, Filmquiz, intro with portrait (`.ueber-mich`). The two pictures on each quiz card (`.quiz-bild`) move apart via `--auf`: on hover/focus with a mouse, scroll-driven (`animation-timeline: view()`) on touch devices. Its CSS is the section „STARTSEITE“ in `style.css`.
 - `man-from-earth.html`, `deadstream.html`, `back-to-the-future.html` — individual review pages
 - `kontakt.html` — contact page (mailto link; no form, no backend)
 - `impressum.html`, `datenschutz.html` — German legal pages
