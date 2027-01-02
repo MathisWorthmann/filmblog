@@ -267,7 +267,13 @@ nav .nav-links .portfolio-link:hover {
 
 .ueber { padding-top: 4rem; padding-bottom: 3rem; }
 .ueber p { max-width: 70ch; color: var(--text-muted); }
-.ueber .quelle { font-size: 0.85rem; margin-top: 1rem; }
+.ueber .quelle { font-size: 0.85rem; margin-top: 2rem; }
+.ueber-mich { display: flex; align-items: center; gap: 2rem; border-top: 1px solid var(--border); padding-top: 3rem; }
+.ueber-mich img { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.ueber-mich h2 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+.ueber-links { display: flex; gap: 1.5rem; margin-top: 0.6rem; }
+.ueber-links a { color: var(--accent); text-decoration: none; }
+.ueber-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 @media (max-width: 900px) {
   .kachel, .kachel:nth-child(n) { grid-column: span 3; }
@@ -283,6 +289,8 @@ nav .nav-links .portfolio-link:hover {
   .titel-auszug { font-size: 1.05rem; }
   .abschnitt { padding-left: 1.5rem; padding-right: 1.5rem; }
   .kacheln { grid-auto-rows: 220px; }
+  .ueber-mich { flex-direction: column; align-items: flex-start; gap: 1.2rem; }
+  .ueber-mich img { width: 130px; height: 130px; }
   .kachel, .kachel:nth-child(n) { grid-column: 1 / -1; }
   .lieblinge { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quiz-karte { padding: 0.9rem; }
