@@ -258,9 +258,21 @@ nav .nav-links .portfolio-link:hover {
 .quiz-karte:hover { color: #fff; }
 .quiz-karte h3 { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; }
 .quiz-bild { position: relative; display: block; height: 150px; max-width: 240px; margin: 0 auto 0.9rem; }
-.quiz-bild img { position: absolute; width: 68%; height: auto; }
-.quiz-bild img:first-child { left: 2%; top: 0; transform: rotate(-5deg); }
-.quiz-bild img:last-child { right: 2%; bottom: 0; transform: rotate(4deg); }
+/* --auf: wie weit die beiden Bilder auseinandergehen (0 liegt aufeinander, 1 offen), wie auf der Auswahlseite im Filmquiz */
+@property --auf { syntax: "<number>"; inherits: true; initial-value: 0; }
+.quiz-bild img { position: absolute; width: 68%; height: auto; transition: transform 0.3s ease; }
+.quiz-bild img:first-child { left: 2%; top: 0; transform: translate(calc(var(--auf, 0) * -7%), calc(var(--auf, 0) * -4%)) rotate(calc(-5deg - var(--auf, 0) * 4deg)); }
+.quiz-bild img:last-child { right: 2%; bottom: 0; transform: translate(calc(var(--auf, 0) * 7%), calc(var(--auf, 0) * 4%)) rotate(calc(4deg + var(--auf, 0) * 3deg)); }
+.quiz-karte:hover .quiz-bild, .quiz-karte:focus-visible .quiz-bild { --auf: 1; }
+/* Ohne Maus (Handy, Tablet) gehen sie beim Scrollen auf. Browser ohne Scroll-Animationen zeigen sie ruhend */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .quiz-bild { animation: quiz-auf linear both; animation-timeline: view(); animation-range: entry 100% cover 55%; }
+    .quiz-bild img { transition: none; }
+  }
+}
+@keyframes quiz-auf { from { --auf: 0; } to { --auf: 1; } }
+@media (prefers-reduced-motion: reduce) { .quiz-bild img { transition: none; } }
 .quiz-bild.hoch img { width: 43%; }
 .quiz-bild.hoch img:first-child { left: 10%; }
 .quiz-bild.hoch img:last-child { right: 10%; }
